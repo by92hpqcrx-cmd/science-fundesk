@@ -101,7 +101,10 @@ function notebookTeachingWeek(date){
 }
 function currentNotebookPlace(entries){
  const todayTW=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
- const thisWeek=notebookTeachingWeek(todayTW);
+ const previewDate=new Date(todayTW+'T12:00:00Z');
+  previewDate.setUTCDate(previewDate.getUTCDate()+1);
+  // Preview next teaching week from Sunday 00:00 Asia/Taipei; preserve published entry weeks.
+  const thisWeek=notebookTeachingWeek(previewDate.toISOString().slice(0,10));
  // Older notebooks may have no location tag in their most recent entry.
  const recorded=(Array.isArray(entries)?entries:[]).find(e=>contactExtractPlace(e?.reminders));
  if(recorded){
