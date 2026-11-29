@@ -1789,7 +1789,7 @@ body.roomFullscreen .movingRoomPanel .roomPlayArea>.roomFeedHistory{height:clamp
 .fdContactCols>.fdContactRight{grid-column:1/-1!important}
 .fdContactCols>.fdContactLeft,.fdContactCols>.fdContactMiddle{grid-column:auto!important}
 @media(max-width:650px){.fdContactCols{grid-template-columns:minmax(0,1fr)!important}}
-</style></head><body class="cloud-locked">
+</style><style>.fdDailyQuote{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .75em;padding:.65em .9em;margin:8px 0;border:1px solid #c5d9bc;border-radius:12px;background:#edf5e8;color:#345d42;font-size:1rem;line-height:1.55}.fdDailyQuote strong{color:#2d6245;white-space:nowrap}.fdDailyQuote [data-fd-daily-quote]{font-weight:600;flex:1 1 12em;overflow-wrap:anywhere}.fdDailyQuoteHome{margin:10px 0}</style><script defer src="./fd-daily-quote.js?v=20261129"></script></head><body class="cloud-locked">
 <div id="cloudGate" class="cloudGate"><div class="cloudGateCard"><span class="fundeskSticker" data-scene="friends" aria-hidden="true"></span><h1>🔐 國小科任 FunDesk</h1><p>教師專用雲端同步</p><div id="cloudGateBody"><p>正在載入登入設定……</p></div></div></div>
 <aside id="replyNotice" hidden aria-labelledby="replyNoticeTitle">
  <div role="status" aria-live="polite"><h2 id="replyNoticeTitle">💬 收到導師回應</h2>
@@ -3153,7 +3153,7 @@ function bindSharedMaterials(){
 
 function renderHomeStudentCards(){
  const links=[...document.querySelectorAll('#nav button[data-view]')].filter(b=>b.dataset.view!=='seats'&&!b.hidden&&accessCan(b.dataset.view));
- return renderSharedMaterials()+'<section class="panel homeWorkspace"><div class="panelHead"><h2>🗂️ 教師工作區</h2></div><div class="homeWorkspaceGrid">'+links.map(b=>{const key=b.dataset.view,icon=b.textContent.trim().split(/\s|　/)[0];return '<button type="button" class="homeWorkspaceButton" data-goto="'+esc(key)+'"><span aria-hidden="true">'+esc(icon)+'</span><strong>'+esc(titles[key]||b.textContent.trim())+'</strong></button>'}).join('')+'</div></section>'+renderQuickLinks();
+ return renderSharedMaterials()+'<section class="fdDailyQuote fdDailyQuoteHome" aria-label="每日教師激勵語"><strong>🌻 教師加油站</strong><span data-fd-daily-quote></span></section><section class="panel homeWorkspace"><div class="panelHead"><h2>🗂️ 教師工作區</h2></div><div class="homeWorkspaceGrid">'+links.map(b=>{const key=b.dataset.view,icon=b.textContent.trim().split(/\s|　/)[0];return '<button type="button" class="homeWorkspaceButton" data-goto="'+esc(key)+'"><span aria-hidden="true">'+esc(icon)+'</span><strong>'+esc(titles[key]||b.textContent.trim())+'</strong></button>'}).join('')+'</div></section>'+renderQuickLinks();
 }
 function renderPointSeats(){
  // 將每個座位按鈕與其加扣點控制列包成獨立卡片，避免在 button 內嵌 button/select。
@@ -5133,7 +5133,7 @@ function renderContact(){
  <label for="contactHomeroomName">本班導師名稱</label><input id="contactHomeroomName" disabled maxlength="40" placeholder="導師" autocomplete="off">
  <div class="actions"><button type="button" class="btn outline" id="contactNameSave" disabled>儲存名稱</button><span id="contactNameStatus" role="status"></span></div>
  </details>
- <label for="contactMessage" id="fdContactMessageLabel">${esc(fdTeacherLabel(fdProfile().name,"科任老師"))}留言</label><textarea id="contactMessage" maxlength="1000" rows="1" placeholder="輸入給導師的留言"></textarea>
+ <label for="contactMessage" id="fdContactMessageLabel">${esc(fdTeacherLabel(fdProfile().name,"科任老師"))}留言</label><div class="fdDailyQuote"><strong>🌷 今日給老師的祝福</strong><span data-fd-daily-quote></span></div><textarea id="contactMessage" maxlength="1000" rows="1" placeholder="輸入給導師的留言"></textarea>
  <div class="actions"><button type="button" class="btn" id="contactMessageSend">送出留言</button></div>
  <p id="contactMessageStatus" role="status"></p></div></div></div>
  <div class="actions"><button type="button" class="btn" id="contactSave">💾 發布／儲存聯絡簿</button><button type="button" class="btn outline" id="contactReload">↻ 重新讀取雲端</button></div>
