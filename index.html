@@ -1774,17 +1774,16 @@ body.roomFullscreen .movingRoomPanel .roomPlayArea>.roomFeedHistory{height:clamp
 .fdContactCard .fdInlineCheck input{width:1em!important;height:1em!important}
 .fdContactCard .fdExamNoteLine #fdExamNote{flex:1 1 0!important;width:0!important}
 @container(max-width:350px){.fdContactCard .fdProgressLine{flex-wrap:wrap!important}.fdContactCard .fdProgressLine input[id$="Note"]{min-width:5em!important}}
-</style><style id="fdNotebookThreeCols20261129">
-.fdContactCols{grid-template-columns:minmax(0,36fr) minmax(0,34fr) minmax(0,30fr)!important;align-items:start!important;gap:12px!important}
-.fdContactMiddle{display:grid;gap:12px;min-width:0;container-type:inline-size}
-.fdContactLeft,.fdContactRight{min-width:0;container-type:inline-size}
-.fdContactCols .fdContactCard{min-width:0;padding:12px;overflow-wrap:anywhere}
-.fdContactCard .fdExamLine{flex-wrap:wrap!important;overflow-x:visible!important;gap:.3em!important;white-space:normal}
-.fdContactCard .fdProgressLine{flex-wrap:wrap!important}
+</style><style id="fdNotebookOriginalLayout20261129">
+.contactShell{display:grid!important;grid-template-columns:minmax(0, 68fr) minmax(0, 32fr)!important;gap:16px!important;align-items:start!important}
+.contactShell>.contactForm{min-width:0}
+.contactShell>aside{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin-top:0!important;min-width:0}
+.fdContactCols{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:start!important}
+.fdContactLeft,.fdContactMiddle,.fdContactRight{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-column:auto!important;gap:12px;min-width:0;container-type:inline-size}
+.fdContactCard .fdProgressLine,.fdContactCard .fdExamLine{flex-wrap:wrap!important;overflow-x:visible!important}
 .fdContactCard .fdProgressLine input[id$="Note"]{min-width:3.5em!important;flex:1 1 3.5em!important}
 .fdContactCard .fdExamNoteLine #fdExamNote{min-width:4em!important}
-@media(max-width:1150px){.fdContactCols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.fdContactRight{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:760px){.fdContactCols{grid-template-columns:minmax(0,1fr)!important}.fdContactRight{grid-column:auto;grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){.contactShell{grid-template-columns:minmax(0,1fr)!important}}
 </style></head><body class="cloud-locked">
 <div id="cloudGate" class="cloudGate"><div class="cloudGateCard"><span class="fundeskSticker" data-scene="friends" aria-hidden="true"></span><h1>🔐 國小科任 FunDesk</h1><p>教師專用雲端同步</p><div id="cloudGateBody"><p>正在載入登入設定……</p></div></div></div>
 <aside id="replyNotice" hidden aria-labelledby="replyNoticeTitle">
