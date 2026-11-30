@@ -1,0 +1,352 @@
+function fdTeacherLabel(v,fallback='未設定'){const n=String(v||'').trim();return n?n.replace(/老師$/,'')+'老師':fallback}
+function fdProfile(){return db.teacherProfile||{}}
+function fdSubject(){return String(fdProfile().subject||'自然').trim()||'自然'}
+function fdHomeroom(code){return String(db.classes[code]?.homeroomTeacher||'')}
+function fdProfileMarkup(){return `<section class="panel"><div class="panelHead"><h2>科任教師與各班導師設定</h2></div><div class="formgrid"><label>科任老師姓名<input id="fdTeacherName" maxlength="38" value="${esc(fdProfile().name||'')}"></label><label>任教科目<input id="fdSubjectName" maxlength="20" list="fdSubjects" value="${esc(fdSubject())}"><datalist id="fdSubjects">${['自然','社會','英語','數學','國語','資訊','音樂','視覺藝術','體育','健康','綜合','生活','本土語'].map(x=>'<option value="'+x+'">').join('')}</datalist></label></div><div class="formgrid">${activeCodes().map(c=>`<label>${esc(classDisplay(c))} 導師姓名<input data-fd-homeroom="${esc(c)}" maxlength="38" value="${esc(fdHomeroom(c))}"></label>`).join('')}</div><div class="actions"><button class="btn" id="fdProfileSave">儲存教師設定</button><span id="fdProfileStatus" role="status"></span></div><p class="hint">姓名及科目將在下次發布聯絡簿時顯示於閱讀端。姓名可由持有聯絡簿連結者閱讀。</p></section>`}
+async function fdSaveProfile(){const button=$('fdProfileSave');button.disabled=true;try{db.teacherProfile={name:$('fdTeacherName').value.trim(),subject:$('fdSubjectName').value.trim()||'自然'};for(const el of document.querySelectorAll('[data-fd-homeroom]')){if(db.classes[el.dataset.fdHomeroom])db.classes[el.dataset.fdHomeroom].homeroomTeacher=el.value.trim()}await cloudQueueSave();if(cloudBlocked)throw Error('雲端尚未同步');let failures=0;for(const code of activeCodes()){try{await cloudFetch('/rest/v1/rpc/fundesk_contact_set_names',{method:'POST',body:JSON.stringify({p_class_code:code,p_subject_name:fdTeacherLabel(fdProfile().name,''),p_homeroom_name:fdTeacherLabel(fdHomeroom(code),'')})})}catch(e){failures++}}updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('fdProfileStatus').textContent=failures?'教師設定已同步；部分班級留言名稱尚未同步，請到聯絡簿設定。':'教師設定及留言名稱已同步。'}catch(e){$('fdProfileStatus').textContent=String(e.message||e)}finally{button.disabled=false}}
+function updateClassMascot(){
+ const info=currentClassMascot(),label=classDisplay(cl);
+ const card=$('classMascotBanner'),img=$('classMascotImage'),classNameEl=$('currentClassName');
+ if(card)card.dataset.mascot=info.code;const hr=$('fdHomeroomBadge');if(hr)hr.textContent='導師：'+fdTeacherLabel(fdHomeroom(cl));
+ if(classNameEl)classNameEl.textContent=label;
+ classMascotSource(img,info,label);
+ const caption=$('classMascotCaption');if(caption)caption.textContent=info.name+'小夥伴';
+ refreshClassPetSelect();
+}
+function decorateClassPage(){
+ const root=$('content'), firstHeading=root?.querySelector('.panel h2, .movingRoomPanel h2, section h2');
+ if(!firstHeading)return;
+ let icon=firstHeading.querySelector('.pageMascotAccent');
+ if(!icon){icon=document.createElement('img');icon.className='pageMascotAccent';icon.setAttribute('aria-hidden','true');icon.draggable=false;firstHeading.appendChild(icon)}
+ classMascotSource(icon,currentClassMascot(),classDisplay(cl));
+}
+
+const classOptions=()=>activeCodes().map(c=>`<option value="${esc(c)}">${esc(classDisplay(c))}</option>`).join('');
+const syncClassOptions=()=>{const sel=$('classSelect');sel.innerHTML=classOptions();if(activeCodes().includes(cl))sel.value=cl};
+const time={1:'08:50–09:30',2:'09:40–10:20',3:'10:35–11:15',4:'11:25–12:05',5:'13:20–14:00',6:'14:10–14:50',7:'15:00–15:40'};
+const titles={assessment:'數位學習評量',seats:'首頁',rps:'課間小遊戲',labDuty:'實驗工作分配',attention:'待追蹤清單',attendance:'出勤紀錄',tasks:'習作實驗考試',schedule:'我的教學進度',contact:'班級聯絡簿',points:'課堂表現',redemption:'積點兌換',correction:'習作訂正',board:'作業播放表',quiz:'抽籤問答',students:'班級管理平台',classroom:'動態教室',tools:'課堂小工具',tabletRules:'平板使用守則',classes:'班級設定',settings:'資料管理',access:'帳戶與權限管理'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{let parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${v.year}-${v.month}-${v.day}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const parseWeek=d=>{const start=new Date('2026-11-16T12:00:00');const current=new Date(d+'T12:00:00');const n=Math.floor((current-start)/86400000/7);return Math.max(12,Math.min(20,12+n))};
+const makeState=()=>({version:2,classMeta:Object.fromEntries(CLASSES.map(c=>[c,{name:c,active:true}])),classes:Object.fromEntries(CLASSES.map(cl=>[cl,{students:Array.from({length:30},(_,i)=>({id:uid(),no:i+1,name:`示範學生${String(i+1).padStart(2,'0')}`,notes:''})),seats:{normal:[],lab:[]},attendance:[],tasks:[],results:[],points:[]}]))});
+let legacyDb=null;try{legacyDb=JSON.parse(localStorage.getItem(KEY))}catch{}let db=makeState();
+if(!Array.isArray(db.labTemplate)||db.labTemplate.length!==5)db.labTemplate=DEFAULT_LAB_TEMPLATE.map(g=>[...g]);
+// 本頁互動狀態：避免切換班級、積點、訂正與抽籤時發生 ReferenceError。
+let pointSelection = new Set();
+let pointActionOpenId = null;
+let pointActionSign = null;
+let quizList = [];
+let quizPicked = new Set();
+let quizScore = 10;
+let correctionTaskId = '';
+let workClockInterval=null;
+let scheduleAnchor='';
+let cl='501',view='seats',layout='normal',studentId=null,selectedTask='',editSeats=false,editLabTemplate=false,templatePicked=null,toolTimer=null,timerSeconds=300,timerTick=null,timerDeadline=null,classEndTime="",timerNotified=false;
+let timerBaseSeconds=300;
+let toolAnimalChoice='恐龍';try{const storedAnimal=localStorage.getItem('fundesk-tool-animal');if(['恐龍','小熊','熊貓','兔子','貓咪'].includes(storedAnimal))toolAnimalChoice=storedAnimal;}catch(_){}
+const $=id=>document.getElementById(id);const cls=()=>db.classes[cl];const students=()=>cls().students;const student=id=>students().find(s=>s.id===id);const save=()=>{if(!cloudReady){console.warn('未完成雲端載入，暫停儲存');return}cloudQueueSave()};
+// 出勤採例外登記：只有「缺席」寫入資料，沒有紀錄即代表預設出席。
+const attendanceStatuses=['缺席','遲到','課間離席'];
+const attendanceEntry=(sid,date,status)=>cls().attendance.find(x=>x.sid===sid&&x.date===date&&x.status===status);
+const att=(sid,date)=>attendanceEntry(sid,date,'缺席')?'缺席':'出席';
+function recordAttendance(sid,date,status,checked,reason='',returnTime){
+ if(!date||!student(sid)||!attendanceStatuses.includes(status))return;
+ const previous=attendanceEntry(sid,date,status),time=returnTime===undefined?previous?.returnTime||'':String(returnTime||'');
+ cls().attendance=cls().attendance.filter(x=>!(x.sid===sid&&x.date===date&&x.status===status));
+ if(checked)cls().attendance.push({sid,date,status,reason:String(reason).trim().slice(0,300),...(status==='課間離席'?{returnTime:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)?time:''}:{})});
+ save();
+ if(status==='缺席'&&view==='classroom'&&date===($('sessionDate')?.value||today()))refreshMovingClassroomCards();
+}
+function attendanceControl(sid,date,status){
+ const entry=attendanceEntry(sid,date,status);
+ return `<div class="row" data-attendance-editor="${status}">
+ <label><input type="checkbox" data-att-status ${entry?'checked':''}> ${status}</label>
+ <label data-att-reason-wrap ${entry?'':'hidden'}>原因 ${status==='缺席'?'<select data-att-reason aria-label="缺席原因"><option value="">請選擇原因</option>'+[...new Set(['事假','病假','去健康中心','其它',entry?.reason||''].filter(Boolean))].map(reason=>'<option value="'+esc(reason)+'" '+(entry?.reason===reason?'selected':'')+'>'+esc(reason)+'</option>').join('')+'</select>':'<input data-att-reason maxlength="300" value="'+esc(entry?.reason||'')+'" placeholder="填寫原因（選填）">'}</label>
+ ${status==='課間離席'?'<label data-att-return-wrap '+(entry?'':'hidden')+'>回課堂時間 <input type="time" data-att-return aria-label="回課堂時間" value="'+esc(entry?.returnTime||'')+'" style="width:115px"> <button type="button" class="btn small outline" data-att-return-now>現在</button></label>':''}
+ </div>`;
+}
+function bindAttendanceControl(root,sid,getDate,onUpdate){
+ const controls=[...root.querySelectorAll('[data-attendance-editor]')].map(editor=>({
+  status:editor.dataset.attendanceEditor,
+  checkbox:editor.querySelector('[data-att-status]'),
+  field:editor.querySelector('[data-att-reason]'),
+  label:editor.querySelector('[data-att-reason-wrap]'),returnField:editor.querySelector('[data-att-return]'),returnWrap:editor.querySelector('[data-att-return-wrap]'),returnNow:editor.querySelector('[data-att-return-now]')
+ }));
+ function refresh(){
+  const date=getDate(),absent=attendanceEntry(sid,date,'缺席');
+  const attended=attendanceStatuses.slice(1).some(status=>attendanceEntry(sid,date,status));
+  for(const {status,checkbox,field,label,returnField,returnWrap} of controls){
+   const entry=attendanceEntry(sid,date,status);
+   checkbox.checked=!!entry;
+   checkbox.disabled=!date||(!entry&&(status==='缺席'?attended:!!absent));
+   if(field.tagName==='SELECT'&&entry?.reason&&![...field.options].some(o=>o.value===entry.reason)){field.add(new Option(entry.reason,entry.reason))}
+   field.value=entry?.reason||'';
+   label.hidden=!entry;if(returnWrap){returnWrap.hidden=!entry;returnField.value=entry?.returnTime||'';}
+  }
+ }
+ for(const {status,checkbox,field,returnField,returnNow} of controls){
+  checkbox.onchange=()=>{
+   if(!getDate()||checkbox.disabled){refresh();return;}
+   recordAttendance(sid,getDate(),status,checkbox.checked);
+   refresh();
+   if(checkbox.checked)field.focus();
+   onUpdate();
+  };
+  field.onchange=()=>{
+   if(!attendanceEntry(sid,getDate(),status))return;
+   recordAttendance(sid,getDate(),status,true,field.value);
+   onUpdate();
+  };
+  if(returnField){const storeReturn=()=>{if(!attendanceEntry(sid,getDate(),status))return;recordAttendance(sid,getDate(),status,true,field.value,returnField.value);onUpdate()};returnField.onchange=storeReturn;returnNow.onclick=()=>{const d=new Date();returnField.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');storeReturn()}}
+ }
+ refresh();
+ return refresh;
+}
+const taskResult=(tid,sid)=>cls().results.find(x=>x.taskId===tid&&x.sid===sid);
+const taskStatus=(tid,sid)=>taskResult(tid,sid)?.status||'未登記';
+const pointRecords=sid=>cls().points.filter(x=>String(x.sid)===String(sid)&&!x.cancelled);
+const ptotal=sid=>pointRecords(sid).reduce((a,x)=>a+(x.kind==='redemption'||x.kind==='penalty-offset'?Number(x.delta)||0:x.kind==='correction-log'?0:Math.max(0,Number(x.delta)||0)),0);
+const ppenalty=sid=>Math.max(0,pointRecords(sid).reduce((a,x)=>a+(x.kind==='redemption'||x.kind==='penalty-offset'||x.kind==='correction-log'?0:Math.max(0,-(Number(x.delta)||0))),0)-pointRecords(sid).reduce((a,x)=>a+(x.kind==='penalty-offset'?(Number(x.offsetAmount)||0):0),0));
+const pointHistoryRows=(sid,limit=30)=>pointRecords(sid).filter(x=>x.kind!=='correction-log').slice(-limit).reverse();
+const pending=(sid)=>cls().results.filter(x=>x.sid===sid&&['未書寫','未繳交','待訂正','未完成','未交','缺考','待補考','補考未完成'].includes(x.status));
+const tally=()=>({missing:cls().results.filter(x=>['未書寫','未繳交','待訂正','未完成','未交'].includes(x.status)).length,exam:cls().results.filter(x=>['缺考','待補考','補考未完成'].includes(x.status)).length,absent:cls().attendance.filter(x=>x.status==='缺席').length});
+function layoutMap(kind){
+ const seats=cls().seats;const allowed=new Set(students().map(s=>s.id));
+ if(kind==='lab'){
+  const prev=Array.isArray(seats.lab)&&seats.lab.length===30?seats.lab:null;
+  if(prev){const valid=prev.map(id=>allowed.has(id)?id:null);return valid;}
+  return db.labTemplate.flat().map(no=>students().find(s=>s.no===no)?.id||null);
+ }
+ let ar=(seats.normal||[]).filter(x=>x===null||allowed.has(x));
+ if(!ar.length)ar=[...students()].sort((a,b)=>a.no-b.no).map(s=>s.id);
+ return Array.from({length:Math.max(36,Math.ceil(ar.length/6)*6)},(_,i)=>ar[i]||null);
+}
+// 首頁座位表學生資訊，與詳情名片共用既有統計來源。
+function seatStudentSummary(id){
+ const idx=layoutMap('lab').findIndex(sid=>String(sid)===String(id));
+ const group=idx<0?'未分組':['第四組','第五組','第一組','第二組','第三組'][Math.floor(idx/6)]||'未分組';
+ const absent=cls().attendance.filter(x=>String(x.sid)===String(id)&&x.status==='缺席').length;
+ return `<div class="seatStudentSummary"><span class="seatGroup" data-group="${group}">🧪 ${group}</span><span class="seatStats">可用積點 ${ptotal(id)} · 待抵扣 ${ppenalty(id)} · 缺席 ${absent} 次 · 待追蹤 ${pending(id).length} 項</span></div>`;
+}
+function labCell(index,seatIds){
+ const no=db.labTemplate.flat()[index],sid=seatIds[index],s=student(sid);
+ const ap=s?att(sid,$('sessionDate').value):'未登記',pd=s?pending(sid):[];
+ const flagged=ap==='缺席'?'absent':pd.length?'warn':'';
+ if(editLabTemplate){return `<button class="seat templateSeat ${templatePicked===index?'picked':''}" data-template-index="${index}" title="按兩個座位交換模板座號"><small>模板座號</small><b>${no} 號</b></button>`;}
+ return `<button draggable="${editSeats}" class="seat labSeat ${flagged} ${s?'':'empty'} ${view==='points'&&sid&&pointSelection.has(sid)?'selected':''}" data-seat="${index}" data-sid="${sid||''}" title="${s?esc(s.name):'尚無對應學生'}">${avatarWatermark(s)}<small>${no}號座位${s&&s.no!==no?' · 學生'+s.no+'號':''}</small><b>${s?esc(s.name):'空位'}</b><div class="metricRow">${ap==='缺席'?'<span class="badgeDot">缺席</span>':''}${pd.length?`<span class="badgeDot">待追 ${pd.length}</span>`:''}</div>${s?seatStudentSummary(sid):''}</button>`;
+}
+function labGroups(){
+ const arr=layoutMap('lab');
+ // 僅變更視覺顯示順序：第一組 ↔ 第三組；第四組 ↔ 第五組。
+ // groupIndex 永遠保持資料所屬組別，不改動任何座號、姓名、分組、點數或紀錄。
+ // 原資料索引：0=第四組、1=第五組、2=第一組、3=第二組、4=第三組。
+ // 每組原顯示索引為 5..0，整體再旋轉 180° 後改為 0..5；資料索引不變。
+ // 將整間教室視角旋轉 180°：原下排左右互換成新上排，原上排左右互換成新下排。
+ const upperGroups=[[0,'第四組'],[1,'第五組']];
+ const lowerGroups=[[2,'第一組'],[3,'第二組'],[4,'第三組']];
+ const groupInfo=(groupIndex,label)=>{
+  const ids=arr.slice(groupIndex*6,groupIndex*6+6);
+  const occupied=ids.filter(id=>id&&student(id)).length;
+  const pendingPeople=ids.filter(id=>id&&pending(id).length>0).length;
+  const absentees=ids.filter(id=>id&&att(id,$('sessionDate').value)==='缺席').length;
+  const details=editLabTemplate?'共用模板編輯中':`${occupied}／6 人 · 待追蹤 ${pendingPeople} 人${absentees?' · 今日缺席 '+absentees+' 人':''}`;
+  return `<section class="labGroup group-${groupIndex+1}" aria-label="${label}實驗座位"><div class="labGroupHeader"><strong>${label}</strong><span>${details}</span></div><div class="labGroupSeats">${Array.from({length:6},(_,j)=>labCell(groupIndex*6+j,arr)).join('')}</div><div class="labGroupFooter">${editLabTemplate?'點兩個座位可交換座號':'每組 6 席 · 點姓名查看紀錄'}</div></section>`;
+ };
+ return `<div class="labRoom"><div class="labZone"><div class="labZoneLabel">教室後方 · 第四、第五組</div><div class="labBack">${upperGroups.map(([g,name])=>groupInfo(g,name)).join('')}</div></div><div class="labZone"><div class="labZoneLabel">教室前方 · 第一至第三組</div><div class="labFront">${lowerGroups.map(([g,name])=>groupInfo(g,name)).join('')}</div></div><div class="labBlackboard">黑 板</div></div>`;
+}
+function swapTemplateCell(index){
+ if(templatePicked===null){templatePicked=index;render();return;}
+ if(templatePicked===index){templatePicked=null;render();return;}
+ const a=db.labTemplate.flat();[a[templatePicked],a[index]]=[a[index],a[templatePicked]];
+ db.labTemplate=Array.from({length:5},(_,g)=>a.slice(g*6,g*6+6));
+ // 變更模板需對七班同步。保留學生紀錄，重設各班獨立座位覆寫。
+ CLASSES.forEach(code=>{db.classes[code].seats.lab=[]});
+ templatePicked=null;save();render();
+}
+function resetLabTemplate(){if(!confirm('恢復 PDF 原始座號位置？會清除七班已另行調整的實驗座位排列，但不會刪除學生與課堂紀錄。'))return;db.labTemplate=DEFAULT_LAB_TEMPLATE.map(g=>[...g]);CLASSES.forEach(code=>db.classes[code].seats.lab=[]);templatePicked=null;save();render()}
+function setSeat(kind,arr){cls().seats[kind]=arr;save()}
+function changeClass(c){if(!activeCodes().includes(c))return;if(view==='contact'&&contactDirty()&&!confirm('目前有未儲存的聯絡簿，確定切換班級並捨棄修改？')){syncClassOptions();return;} const u=new URL(location.href);u.searchParams.set('class',c);history.replaceState({},'',u.href);pointSelection.clear();pointActionOpenId=null;pointActionSign=null;quizList=[];quizPicked.clear();currentQuestion=null;gameAnswered=false;correctionTaskId='';cl=c;if(view==='classroom'){roomOriginalClass=c;roomCardClass=null}editSeats=false;editLabTemplate=false;templatePicked=null;studentId=null;selectedTask='';$('modal').classList.add('hidden');render()}
+function statCards(){let n=tally(),roster=students(),date=$('sessionDate').value,abs=roster.filter(st=>att(st.id,date)==='缺席').length;let items=[['班級人數',roster.length],['出席',roster.length-abs],['缺席人數',abs],['遲到',roster.filter(st=>attendanceEntry(st.id,date,'遲到')).length],['課間離席',roster.filter(st=>attendanceEntry(st.id,date,'課間離席')).length],['待補習作',n.missing],['待補考',n.exam]];$('stats').innerHTML=items.map(([a,b])=>`<div class="stat"><span>${a}</span><strong>${b}</strong></div>`).join('');const badge=$('sidebarPending');if(badge)badge.textContent=n.missing+n.exam||''}
+function renderTabletRules(){return `<div class="tabletGuide"><div class="tabletHero"><div><span class="tabletEyebrow">DA CHENG ELEMENTARY · DIGITAL LEARNING</span><h2>📱 學生平板使用守則</h2><p>先聽指令、專心學習、安全上網、準時歸還</p></div><span class="tabletHeroEmoji" aria-hidden="true">👩🏻‍🏫📲✨</span></div><div class="tabletPptLauncher" style="margin:16px 0 20px;padding:16px 18px;border:1px solid #c8deee;border-radius:16px;background:#f7fbff"><strong style="display:block;font-size:19px;color:#194c79;margin-bottom:10px">📽️ 平板守則簡報</strong><div class="tabletPptButtons" style="display:flex;gap:12px;flex-wrap:wrap"></div><small style="display:block;margin-top:9px;color:#627994">簡報上傳完成後即可由此下載。</small></div><div class="tabletIntro">我們的約定：平板是全校共用的學習工具，用得正確、用得安全，下一位同學也能安心使用。</div><div class="tabletNav"><a href="#tabletSec1">🎒 領取前</a><a href="#tabletSec2">💻 上課中</a><a href="#tabletSec3">🛡️ 安全與健康</a><a href="#tabletSec4">🔌 歸還</a><a href="#tabletPhotos">📷 操作圖解</a></div><section class="tabletSection" id="tabletSec1"><h3 style="background:#dceeff">🎒 ① 領取前：先聽指令，再拿平板</h3><div class="tabletRulesGrid"><article class="tabletRuleItem"><span class="tabletRuleNo">01</span><div><b>依座號領取</b><p>依照老師指定的座號或設備編號領取，不擅自更換，也不幫別人亂拿。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">02</span><div><b>雙手拿穩</b><p>拿取時雙手托住平板，避免抓螢幕、甩動保護套或推擠。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">03</span><div><b>先平放桌面</b><p>領到後平放桌面，等全班領取完畢，老師說開始才能操作。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">04</span><div><b>先檢查外觀</b><p>發現螢幕破裂、保護殼鬆脫、無法開機或電量異常，先告訴老師，不自行拆修。</p></div></article></div></section><section class="tabletSection" id="tabletSec2"><h3 style="background:#d9f7ed">💻 ② 上課中：專心學習、輕觸操作</h3><div class="tabletRulesGrid"><article class="tabletRuleItem"><span class="tabletRuleNo">05</span><div><b>只開指定內容</b><p>只使用老師指定的 App 或網站；不得自行看影片、玩遊戲、拍照錄影或瀏覽無關網頁。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">06</span><div><b>輕點輕滑</b><p>用手指輕觸操作，不用力敲打、連續猛點，也不拿筆尖或硬物戳螢幕。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">07</span><div><b>平板不離桌</b><p>未經老師同意，不拿著平板走動、奔跑或換位置；需要移動先鎖定畫面並雙手拿穩。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">08</span><div><b>遇到問題先舉手</b><p>操作卡住或畫面異常，先停止操作、舉手等候，可小聲提醒老師，不大聲喊叫。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">09</span><div><b>尊重同學</b><p>不搶拿或擅自碰觸別人的平板，不刪改他人作品，不隨意播放聲音干擾課堂。</p></div></article></div></section><section class="tabletSection" id="tabletSec3"><h3 style="background:#fff0dc">🛡️ ③ 安全與健康：保護自己，也保護資料</h3><div class="tabletRulesGrid"><article class="tabletRuleItem"><span class="tabletRuleNo">10</span><div><b>保護個資與帳號</b><p>不公開姓名、座號、密碼、照片或聯絡方式；不替別人登入，也不儲存自己的密碼在公用平板。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">11</span><div><b>小心網路內容</b><p>不點陌生連結、廣告或可疑下載，不回覆陌生訊息；看到不適當內容立即告知老師。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">12</span><div><b>拍照先取得同意</b><p>老師允許且有學習需要時才拍照或錄影；不偷拍、惡搞或傳播同學的影像。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">13</span><div><b>維持良好姿勢</b><p>將平板放穩、保持適當觀看距離，不趴著看；眼睛疲勞時依老師指示休息、望遠。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">14</span><div><b>保持乾燥清潔</b><p>不在平板旁放飲料和食物；手髒或手濕時先清潔擦乾，避免液體流入設備。</p></div></article></div></section><section class="tabletSection" id="tabletSec4"><h3 style="background:#efe7ff">🔌 ④ 下課後：正確登出、歸位充電</h3><div class="tabletRulesGrid"><article class="tabletRuleItem"><span class="tabletRuleNo">15</span><div><b>聽到停止立刻停</b><p>老師宣布停止使用後，先停止操作，不拖延或繼續遊戲。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">16</span><div><b>登出並整理畫面</b><p>依老師指示儲存學習成果、登出個人帳號，關閉使用中的 App。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">17</span><div><b>依號碼歸還</b><p>確認設備編號，依原來位置放回充電車；保護蓋朝上、朝右。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">18</span><div><b>不要跨到隔壁</b><p>保護蓋與平板不可跨進隔壁槽位，避免卡住或壓到其他設備。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">19</span><div><b>充電線插妥</b><p>在老師指導下確認平板放穩、充電接頭正確插入，不硬扯電線。</p></div></article><article class="tabletRuleItem"><span class="tabletRuleNo">20</span><div><b>回座安靜等候</b><p>平板歸還後回座位安靜等待，直到全班完成。</p></div></article></div></section><section class="tabletSection" id="tabletEmergency"><h3 style="background:#ffe4e4">🚨 發生狀況怎麼辦？</h3><table class="tabletIncident"><tbody><tr><th>摔落、破裂、進水</th><td>立刻停止使用，告訴老師；不自行開機測試或修理。</td></tr><tr><th>畫面異常或出現廣告</th><td>不要亂點，舉手請老師協助。</td></tr><tr><th>帳號忘記登出</th><td>立即向老師報告，請老師協助處理。</td></tr><tr><th>設備或充電線有異味、發熱</th><td>停止觸碰與充電，立刻通知老師。</td></tr></tbody></table><p class="tabletNotice">班級提醒｜違反使用規範時，依教師課堂管理規定提醒、扣點或暫停使用。設備損壞應立即通報，後續責任依學校規定處理。</p></section><section class="tabletSection" id="tabletPhotos"><h3 style="background:#dceeff">📷 平板怎麼拿、怎麼放、怎麼充電？</h3><p class="tabletMuted">以下照片保留自原始《平板使用規則》，請依學校設備實際狀況及老師指示操作。</p><div class="tabletPhotosGrid"><article class="tabletPhoto"><img src="tablet_photo_1.jpg" alt="領取後先平放" loading="lazy"><div><b>01 領取後先平放</b><p>平板先放在桌面上，等老師宣布開始。</p></div></article><article class="tabletPhoto"><img src="tablet_photo_2.jpg" alt="正確立起保護套" loading="lazy"><div><b>02 正確立起保護套</b><p>使用保護套支架，確認支撐穩固。</p></div></article><article class="tabletPhoto"><img src="tablet_photo_3.jpg" alt="核對設備編號" loading="lazy"><div><b>03 核對設備編號</b><p>按座號或老師指定號碼領取、歸還。</p></div></article><article class="tabletPhoto"><img src="tablet_photo_4.jpg" alt="歸還時先平放" loading="lazy"><div><b>04 歸還時先平放</b><p>停止操作、登出後，依序整理平板。</p></div></article><article class="tabletPhoto"><img src="tablet_photo_5.jpg" alt="放回正確槽位" loading="lazy"><div><b>05 放回正確槽位</b><p>對準對應的充電槽，保護蓋朝上朝右。</p></div></article><article class="tabletPhoto"><img src="tablet_photo_6.jpg" alt="不跨隔壁並充電" loading="lazy"><div><b>06 不跨隔壁並充電</b><p>保護蓋不壓隔壁設備；插妥充電線。</p></div></article></div></section><div class="tabletPledge">🌈 我會遵守：輕拿輕放｜專心學習｜安全上網｜準時歸還</div><div class="tabletActions"><button type="button" class="btn outline" onclick="window.print()">🖨️ 列印守則</button><button type="button" class="btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ 回到頁首</button></div></div>`;}
+const pageScenes={
+ seats:'explore',rps:'friends',labDuty:'friends',attention:'rabbit',attendance:'notes',
+ tasks:'cat',schedule:'plants',contact:'notes',points:'rabbit',redemption:'cat',
+ correction:'cat',board:'plants',quiz:'explore',students:'friends',classroom:'friends',
+ tools:'cat',tabletRules:'friends',classes:'rabbit',settings:'plants'
+};
+/* 長按 450 毫秒拖動選單，短點擊仍可正常切換頁面。
+   排序使用既有教師帳號專屬 localStorage，不改動原本功能資料。 */
+const navDefaultOrder=[...document.querySelectorAll('#nav button[data-view]')].map(b=>b.dataset.view);
+let navOrderLoadedFor='',navDragState=null,navSuppressClickUntil=0,navSortingBound=false;
+function navOrderKey(){return 'fundesk_sidebar_order_v1:'+String(cloudSession?.user?.id||cloudSession?.user?.email||'guest')}
+function navStoredOrder(){
+ let saved=[];try{saved=JSON.parse(localStorage.getItem(navOrderKey()))}catch{}
+ if(!Array.isArray(saved))saved=[];
+ const valid=saved.filter((v,i)=>typeof v==='string'&&navDefaultOrder.includes(v)&&saved.indexOf(v)===i);
+ return [...valid,...navDefaultOrder.filter(v=>!valid.includes(v))];
+}
+function navSaveOrder(){
+ const order=[...$('nav').querySelectorAll('.navMoveRow')].map(row=>row.dataset.navRow);
+ try{localStorage.setItem(navOrderKey(),JSON.stringify(order))}catch(error){console.warn('選單排序無法寫入瀏覽器',error)}
+}
+function syncNavOrder(){
+ const nav=$('nav');if(!nav)return;
+ const key=navOrderKey();
+ if(navOrderLoadedFor===key)return;
+ navOrderLoadedFor=key;
+ if(!nav.querySelector('.navMoveRow')){
+  [...nav.querySelectorAll('button[data-view]')].forEach(button=>{
+   const row=document.createElement('div');
+   row.className='navMoveRow';row.dataset.navRow=button.dataset.view;
+   button.parentNode.insertBefore(row,button);row.appendChild(button);
+  });
+ }
+ // 移除之前版本產生的上下箭頭。
+ nav.querySelectorAll('.navMoveControls').forEach(x=>x.remove());
+ const rows=new Map([...nav.querySelectorAll('.navMoveRow')].map(row=>[row.dataset.navRow,row]));
+ navStoredOrder().forEach(name=>{if(rows.has(name))nav.appendChild(rows.get(name))});
+ if(!navSortingBound){navSortingBound=true;navBindLongPress()}
+}
+function navBindLongPress(){
+ const nav=$('nav');
+ // 捕捉階段阻止拖動結束所產生的 click，以免誤開頁面。
+ nav.addEventListener('click',e=>{
+  if(Date.now()<navSuppressClickUntil){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+ },true);
+ const getRow=target=>target?.closest?.('.navMoveRow');
+ const begin=(row,x,y,type,id)=>{
+  if(!row||navDragState)return;
+  const state={row,startX:x,startY:y,x,y,type,id,active:false,timer:null,changed:false};
+  navDragState=state;
+  state.timer=setTimeout(()=>{
+   if(navDragState!==state)return;
+   state.active=true;
+   navSuppressClickUntil=Date.now()+1200;
+   row.classList.add('navDragging');
+   if(navigator.vibrate)navigator.vibrate(30);
+  },450);
+ };
+ const move=(x,y)=>{
+  const state=navDragState;if(!state)return;
+  state.x=x;state.y=y;
+  if(!state.active){
+   if(Math.hypot(x-state.startX,y-state.startY)>10)cancel();
+   return;
+  }
+  const rows=[...nav.querySelectorAll('.navMoveRow')].filter(row=>row!==state.row);
+  const hovered=rows.find(row=>{const r=row.getBoundingClientRect();return y>=r.top&&y<=r.bottom});
+  if(hovered){
+   const rect=hovered.getBoundingClientRect();
+   if(y<rect.top+rect.height/2)nav.insertBefore(state.row,hovered);
+   else nav.insertBefore(state.row,hovered.nextSibling);
+   state.changed=true;
+  }else if(rows.length){
+   const first=rows[0].getBoundingClientRect(),last=rows[rows.length-1].getBoundingClientRect();
+   if(y<first.top){nav.insertBefore(state.row,rows[0]);state.changed=true}
+   else if(y>last.bottom){nav.appendChild(state.row);state.changed=true}
+  }
+  // 長清單靠邊時小幅自動捲動。
+  const sidebar=nav.closest('.sidebar');
+  if(sidebar&&sidebar.scrollHeight>sidebar.clientHeight){
+   const r=sidebar.getBoundingClientRect();
+   if(y<r.top+55)sidebar.scrollTop-=12;
+   else if(y>r.bottom-55)sidebar.scrollTop+=12;
+  }
+ };
+ const finish=()=>{
+  const state=navDragState;if(!state)return;
+  clearTimeout(state.timer);
+  if(state.active){
+   state.row.classList.remove('navDragging');
+   navSuppressClickUntil=Date.now()+700;
+   if(state.changed)navSaveOrder();
+  }
+  navDragState=null;
+ };
+ const cancel=()=>{if(!navDragState)return;clearTimeout(navDragState.timer);navDragState.row.classList.remove('navDragging');navDragState=null};
+ nav.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.button!==0)return;
+  begin(getRow(e.target),e.clientX,e.clientY,'mouse',e.pointerId);
+ });
+ window.addEventListener('pointermove',e=>{
+  if(navDragState?.type==='mouse'&&e.pointerId===navDragState.id)move(e.clientX,e.clientY);
+ });
+ window.addEventListener('pointerup',e=>{
+  if(navDragState?.type==='mouse'&&e.pointerId===navDragState.id)finish();
+ });
+ window.addEventListener('pointercancel',e=>{
+  if(navDragState?.type==='mouse'&&e.pointerId===navDragState.id)cancel();
+ });
+ nav.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  const t=e.changedTouches[0];
+  begin(getRow(e.target),t.clientX,t.clientY,'touch',t.identifier);
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  const state=navDragState;if(!state||state.type!=='touch')return;
+  const t=[...e.changedTouches].find(t=>t.identifier===state.id);if(!t)return;
+  move(t.clientX,t.clientY);
+  if(navDragState?.active)e.preventDefault();
+ },{passive:false});
+ document.addEventListener('touchend',e=>{
+  const state=navDragState;if(state?.type==='touch'&&[...e.changedTouches].some(t=>t.identifier===state.id))finish();
+ });
+ document.addEventListener('touchcancel',e=>{
+  const state=navDragState;if(state?.type==='touch'&&[...e.changedTouches].some(t=>t.identifier===state.id))cancel();
+ });
+ window.addEventListener('blur',cancel);
+ nav.addEventListener('contextmenu',e=>{if(navDragState?.active)e.preventDefault()});
+}
+function syncFixedHeadingColor(){
+ const fixed=$('homeFixedQuicklinks');if(!fixed)return;
+ const aliases={rps:'seats',attention:'tasks',correction:'tasks',board:'tasks'};
+ const key=aliases[view]||view;
+ const nav=document.querySelector('#nav button[data-view="'+key+'"]');
+ const css=nav?getComputedStyle(nav):null;
+ const map=[['--nav-item-bg','--fixed-title-bg'],['--nav-item-ink','--fixed-title-ink'],['--nav-item-border','--fixed-title-border']];
+ for(const [source,target] of map){
+  const value=css?.getPropertyValue(source).trim();
+  if(value)fixed.style.setProperty(target,value);else fixed.style.removeProperty(target);
+  const content=$('content');
+  if(content){const contentToken=target.replace('--fixed-title-','--page-theme-');if(value)content.style.setProperty(contentToken,value);else content.style.removeProperty(contentToken);}
+ }
+}
+function render(){if(view==='attendance')view='students';if(view==='redemption')view='points';if(!accessCan(view))view=accessCan('seats')?'seats':'accessDenied';const mascot=$('fixedPageMascot');if(mascot)classMascotSource(mascot,currentClassMascot(),classDisplay(cl));const existingStats=$('stats');const restingPlace=$('statsRestingPlace');if(existingStats&&restingPlace&&existingStats.parentElement!==restingPlace)restingPlace.appendChild(existingStats);document.querySelector('.compactDashboardMain')?.classList.toggle('dashboardHome',view==='seats');const homeFixedHost=$('homeFixedQuicklinks');if(homeFixedHost){homeFixedHost.replaceChildren();homeFixedHost.hidden=true;homeFixedHost.classList.toggle('generalFixedHeading',view!=='seats');}if(view!=='tools'&&workClockInterval){clearInterval(workClockInterval);workClockInterval=null} syncClassOptions();syncNavOrder();accessNav();cloudRenderQuickClasses();updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('pageSub').textContent=view==='rps'?'選一位學生與老師猜拳，學生自選、老師隨機出拳':view==='seats'?'共用教學教材庫、教師工作區及教學快捷入口':view==='tabletRules'?'國小學生平板領取、操作、安全、歸還完整守則':view==='schedule'?'老師可自行新增與調整教學進度；依教師帳號獨立同步雲端':'所有紀錄依目前所選班級獨立保存';document.querySelectorAll('#nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));statCards();let root=$('content');if(view==='classroom'&&root.querySelector('#movingClassroom')){refreshMovingClassroomCards();return}if(root.querySelector('#movingClassroom'))stopMovingClassroom();root.innerHTML=({assessment:renderAssessment,seats:renderHomeStudentCards,rps:renderRps,labDuty:renderLabDuty,attention:renderAttention,tasks:renderTasks,schedule:renderSchedule,contact:renderContact,points:renderPoints,correction:renderCorrection,board:renderBoard,quiz:renderQuiz,students:renderStudents,classroom:renderClassroom,tools:renderTools,tabletRules:renderTabletRules,classes:renderClassManager,settings:renderSettings,access:renderAccess,accessDenied:()=>'<section class="panel"><h2>🔒 此帳戶沒有此功能的使用權限</h2><p>請聯絡系統管理員開放功能。</p></section>'}[view])();if(root)root.scrollTop=0;if(view==='seats'){const fixedHost=$('homeFixedQuicklinks');const homeHeading=root.querySelector('.homeTeachingMaterials .panelHead')||root.querySelector('.homeWorkspace .panelHead');if(fixedHost&&homeHeading){fixedHost.replaceChildren(homeHeading);fixedHost.hidden=false;}}else{const fixedHost=$('homeFixedQuicklinks');const selector=view==='classroom'?'.movingRoomToolbar':view==='tools'?'.animalToolHead':view==='tabletRules'?'.tabletHero':'.panelHead';const sectionHeading=root.querySelector(selector);if(fixedHost&&sectionHeading){fixedHost.replaceChildren(sectionHeading);fixedHost.hidden=false;}}if(view==='students'){const statsHost=$('classManagementStatsHost'),stats=$('stats');if(statsHost&&stats){stats.classList.remove('quicklinkStats');statsHost.appendChild(stats)}}if(view==='assessment'){const controls=$('assessmentFixedControls'),host=$('homeFixedQuicklinks');if(controls&&host){host.appendChild(controls);host.classList.add('assessmentFixedHost');}const empty=root.querySelector('section.panel');if(empty&&!empty.textContent.trim())empty.remove()}else $('homeFixedQuicklinks')?.classList.remove('assessmentFixedHost');syncFixedHeadingColor();decorateClassPage();hookView()}
+const labGroupOrder=[2,3,4,0,1];
+// 六人組：領取與歸還由不同器材長負責；五人組不分配歸還器材長。
+const labRoleColumns=['組長','副組長','器材長（領取）','習作長','清潔長','器材長（歸還）'];
+function labRoles(count){
+ return labRoleColumns.slice(0,Math.min(count,labRoleColumns.length));
+}
+// 舊實驗分工紀錄的器材長 1／2 轉為新的職稱，不覆寫既有輪值紀錄。
+function labDisplayRole(role){
+ if(role==='器材長'||role==='器材長 1'||role==='器材長 1／器材長'||role==='器材長(領取)')return '器材長（領取）';
+ if(role==='器材長 2'||role==='器材長(歸還)')return '器材長（歸還）';
+ return role;
+}
+function labAssignments(seats,people,previous){
+ const byId=new Map(people.map(s=>[s.id,s]));
+ return labGroupOrder.map((seatGroup,index)=>{
+  const members=seats.slice(seatGroup*6,seatGroup*6+6)
+   .map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>a.no-b.no);
+  const last=previous?.groups.find(g=>g.number===index+1);
+  const sameGroup=last?.members.length===members.length&&members.every(s=>last.members.some(m=>m.id===s.id));
+  const offset=sameGroup&&members.length?(last.offset+1)%members.length:0;
+  const roles=labRoles(members.length);
+  return {number:index+1,offset,members:members.map((s,i)=>({
+   id:s.id,no:s.no,name:s.name,role:roles[(i+offset)%roles.length]
+  }))};
+ });
+}
+function labSheets(){return Array.isArray(cls().labDutySheets)?cls().labDutySheets:[]}
+function labScheduleSource(){
+ const own=cls().scheduleLessons||[];
+ if(own.length)return {lessons:own,template:false};
+ const classMatch=/^五年([一二三四五六七])班$/.exec(className(cl));
+ const code=classMatch?String(501+'一二三四五六七'.indexOf(classMatch[1])):cl;
+ const lessons=window.SCIENCE_SCHEDULE?.[code]||[];
+ return {lessons,template:lessons.length>0};
+}

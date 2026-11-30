@@ -1,0 +1,95 @@
+function renderTools(){
+const choices=['恐龍','小熊','熊貓','兔子','貓咪'].map(n=>'<option value="'+n+'">'+({'恐龍':'🦖','小熊':'🐻','熊貓':'🐼','兔子':'🐰','貓咪':'🐱'}[n])+' '+n+'</option>').join('');
+const pickTheme=()=>'<label class="animalChoiceRow">🐾 選擇小動物 <select class="toolAnimalSelect" aria-label="選擇倒數及抽籤小動物">'+choices+'</select></label>';
+return renderExamClock()+'<div class="animalToolsGrid">'+
+'<section class="panel animalTool" id="toolTimerPanel"><div class="animalToolHead"><h2>⏳ 動物倒數計時</h2><button type="button" class="toolFullButton" data-tool-fullscreen="toolTimerPanel">⛶ 全螢幕</button></div><p class="hint">實驗、習作與課堂活動使用；切換功能頁仍可繼續倒數。</p>'+pickTheme()+'<div class="animalToolStage"><div class="toolDisplay" id="timerShow">'+toMMSS(timerSeconds)+'</div><div class="toolProgress" role="progressbar" aria-label="倒數進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="toolProgressFill" id="toolTimerFill"></div><img class="toolMascot" alt="跳動的小動物"></div></div><div class="animalToolControls timerControlArea"><button class="btn small outline" data-time="60">1 分鐘</button><button class="btn small outline" data-time="180">3 分鐘</button><button class="btn small outline" data-time="300">5 分鐘</button><label class="customTimerLabel">⏱ 自訂 <input id="customTimerMinutes" type="number" min="0" max="5999" step="1" value="2" inputmode="numeric" aria-label="自訂分鐘">分 <input id="customTimerSeconds" type="number" min="0" max="59" step="1" value="0" inputmode="numeric" aria-label="自訂秒數">秒</label><button class="btn small outline" id="timerCustomSet">套用自訂</button><button class="btn small" id="timerStart">開始／暫停</button><button class="btn small outline" id="timerReset">重設</button><button type="button" class="btn small toolFullButton" data-tool-fullscreen="toolTimerPanel" aria-label="將倒數計時器切換為全螢幕">⛶ 全螢幕</button></div></section>'+
+'<section class="panel animalTool" id="toolRandomPanel"><div class="animalToolHead"><h2>🎲 隨機抽學生</h2><button type="button" class="toolFullButton" data-tool-fullscreen="toolRandomPanel">⛶ 全螢幕</button></div><p class="hint">從目前 '+esc(classDisplay(cl))+'的學生名單抽選，展示設定好的姓名與頭像。</p>'+pickTheme()+'<div class="animalToolStage"><img class="toolStageMascot toolMascotStatic" alt="跳動的小動物"><div class="toolDisplay" id="randomShow"><span class="randomEmpty">準備抽出幸運同學 ✨</span></div></div><div class="animalToolControls"><label>抽出人數 <input type="number" id="randomCount" min="1" max="60" value="1" style="width:80px"></label><button class="btn" id="pickStudent">🎲 隨機抽學生</button></div></section></div>'+
+'<section class="panel"><h2>本節課操作建議</h2><p class="hint">實驗結束 → 當堂書寫習作 → 將還沒寫完的學生記為「未完成」 → 下次補完改成「已補交」；單元考請針對請假者標「缺考／待補考」，補考後再改「補考完成」。</p></section>';
+}
+function renderClassManager(){
+ const active=activeCodes();
+ const rows=CLASSES.map(code=>{
+  const info=db.classMeta[code]||{name:code,active:true};
+  const count=db.classes[code]?.students?.length||0;
+  return `<tr><td><b>${esc(info.name)}</b><div class="hint">內部代碼：${esc(code)}</div></td><td>${count} 人</td><td>${info.active===false?'<span class="pill warn">已停用（資料保留）</span>':'<span class="pill green">使用中</span>'}</td><td><div class="actions" style="margin:0"><button class="btn small outline" data-class-rename="${esc(code)}">改名</button><button class="btn small ${info.active===false?'soft':'danger'}" data-class-toggle="${esc(code)}">${info.active===false?'重新啟用':'停用'}</button>${info.active===false?'':`<button class="btn small outline" data-class-open="${esc(code)}">切換</button>`}</div></td></tr>`
+ }).join('');
+ return `<section class="panel"><div class="panelHead"><h2>🏫 我的班級管理</h2><span class="pill">共 ${active.length} 個使用中班級</span></div>
+ <p class="hint">每位教師帳號獨立設定班級。原本 501～507 保留；更改班名不會改變雲端資料代碼、名單或獎懲紀錄。停用只隱藏班級，資料會保留，可再次啟用。</p>
+ <div class="actions" id="demoClassCodeTools">${CLASSES.includes('501')&&!CLASSES.includes('test')?'<button type="button" class="btn outline" id="renameDemoClassCode">將示範班級 501 轉為 test（保留原始備份）</button>':''}</div>
+ <form id="addClassForm" class="row" style="margin:14px 0 20px"><label for="newClassName"><b>新增班級名稱：</b></label><input id="newClassName" name="name" placeholder="例如 701、六甲、科學社" maxlength="35" required><button class="btn" type="submit">＋ 新增班級</button></form>
+ <div class="tablewrap"><table><thead><tr><th>班級名稱</th><th>學生數</th><th>狀態</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+ <section class="panel"><h2>班級學生名單與座位</h2><p class="hint">新增或切換班級後，請進入「班級管理平台」新增／CSV 匯入學生；進入「課堂表現」可調整一般座位與實驗座位。全站共用五組實驗桌模板；各班可以自行交換學生座位。新班級從空名單開始。</p><div class="actions"><button class="btn outline" type="button" id="manageStudents">管理目前班級學生</button><button class="btn outline" type="button" id="manageSeats">管理目前班級座位</button></div></section>`;
+}
+async function migrateDemo501ToTest(){
+ if(!cloudReady||cloudBlocked)return alert('請先完成雲端登入與同步');
+ if(!CLASSES.includes('501')||CLASSES.includes('test')||cloudSnapshots.test)return alert('原代碼 501 不存在或 test 已存在，為避免覆蓋而停止');
+ if(!confirm('將目前帳號的 501 班級內部代碼改成 test？會保留原來 501 雲端紀錄作為安全備份，不刪除學生與紀錄。'))return;
+ await cloudQueue;if(cloudBlocked)return;
+ const oldData=db.classes['501'],oldMeta=db.classMeta['501'];
+ if(!oldData||!oldMeta)return alert('找不到 501 班資料，未進行更動');
+ const idx=CLASSES.indexOf('501');CLASSES.splice(idx,1,'test');
+ db.classes.test=structuredClone(oldData);db.classMeta.test={...oldMeta};
+ delete db.classes['501'];delete db.classMeta['501'];
+ if(!retiredClassCodes.includes('501'))retiredClassCodes.push('501');
+ if(cl==='501')cl='test';
+ const url=new URL(location.href);if(url.searchParams.get('class')==='501'){url.searchParams.set('class','test');history.replaceState({},'',url.href)}
+ await cloudQueueSave();
+ if(!cloudBlocked){alert('班級內部代碼已更新為 test；原 501 雲端資料保留作備份。');render()}
+}
+function hookClassManager(){
+ const demoRename=$('renameDemoClassCode');if(demoRename)demoRename.onclick=migrateDemo501ToTest;
+ $('addClassForm').onsubmit=e=>{
+  e.preventDefault();if(!cloudReady||cloudBlocked)return alert('目前未完成雲端連線，不能新增班級');
+  const name=String(new FormData(e.target).get('name')||'').trim();
+  if(!name||name.length>35)return alert('請輸入 1～35 字的班級名稱');
+  if(CLASSES.some(c=>className(c)===name))return alert('已存在同名班級');
+  if(CLASSES.length>=60)return alert('為避免載入過慢，單一教師帳號最多建立 60 個班級');
+  const code='c_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+  CLASSES.push(code);db.classes[code]=freshClass();db.classMeta[code]={name,active:true};
+  cl=code;save();view='classes';render();
+ };
+ document.querySelectorAll('[data-class-rename]').forEach(b=>b.onclick=()=>{
+  const code=b.dataset.classRename;
+  const name=prompt('新班級名稱（不影響學生資料）',className(code));if(name===null)return;
+  const trimmed=name.trim();if(!trimmed||trimmed.length>35)return alert('名稱必須介於 1～35 字');
+  if(CLASSES.some(c=>c!==code&&className(c)===trimmed))return alert('已存在同名班級');
+  db.classMeta[code].name=trimmed;save();render();
+ });
+ document.querySelectorAll('[data-class-toggle]').forEach(b=>b.onclick=()=>{
+  const code=b.dataset.classToggle,active=db.classMeta[code].active!==false;
+  if(active&&activeCodes().length<=1)return alert('至少需要保留一個使用中的班級');
+  if(!confirm(active?`確定停用「${className(code)}」嗎？學生紀錄仍會保留在雲端，之後可重新啟用。`:`確定重新啟用「${className(code)}」嗎？`))return;
+  db.classMeta[code].active=!active;
+  if(active&&cl===code){cl=activeCodes()[0];const u=new URL(location.href);u.searchParams.set('class',cl);history.replaceState({},'',u.href)}
+  save();render();
+ });
+ document.querySelectorAll('[data-class-open]').forEach(b=>b.onclick=()=>changeClass(b.dataset.classOpen));
+ $('manageStudents').onclick=()=>{view='students';render()};
+ $('manageSeats').onclick=()=>{view='points';render()};
+}
+
+const ACCESS_FEATURES=[['assessment','數位學習評量'],['seats','首頁'],['labDuty','實驗工作分配'],['attendance','出勤登記權限'],['tasks','習作實驗考試'],['schedule','教學進度'],['contact','班級聯絡簿'],['points','課堂表現'],['redemption','課堂表現：積點兌換權限'],['quiz','抽籤問答'],['students','班級管理平台'],['classroom','動態教室'],['tools','課堂小工具'],['tabletRules','平板使用守則'],['classes','班級設定'],['settings','資料管理'],['rps','課間小遊戲'],['personal','自然科學王'],['sky','星空冒險島'],['socialAdventure','家園探險王'],['zodiac','十二星座故事'],['starLegends','星河傳說'],['learnmode','學習吧'],['kangxuan','康軒電子書'],['quizace','出題高手'],['kahoot','Kahoot'],['monopoly','校園大富翁'],['petMemory','記憶翻牌'],['planetPpt','八大行星簡報'],['teachingImages','教學圖片・私人雲端'],['backup_export','匯出備份'],['student_delete','刪除學生']];
+const ACCESS_TEACHER=new Set(ACCESS_FEATURES.map(x=>x[0]).filter(x=>x!=='student_delete'));
+const ACCESS_RESTRICTED=new Set(['seats','tools','tabletRules','planetPpt']);
+let accessState={role:'legacy',features:{}},accessUsers=[],accessSelected='';
+function accessCan(key){
+ if(['admin','legacy'].includes(accessState.role))return true;
+ if(['disabled','guest'].includes(accessState.role))return false;
+ if(key==='teachingImages')return accessState.role==='teacher';
+ if(typeof accessState.features[key]==='boolean')return accessState.features[key];
+ return (accessState.role==='teacher'?ACCESS_TEACHER:ACCESS_RESTRICTED).has(key);
+}
+function accessNav(){
+ document.querySelectorAll('#nav button[data-view]').forEach(b=>{
+  if(b.dataset.view==='access'){b.hidden=accessState.role!=='admin';b.disabled=b.hidden;const wrap=b.closest('.navMoveRow');if(wrap)wrap.hidden=b.hidden;return}
+  const ok=accessCan(b.dataset.view);b.disabled=!ok;b.title=ok?'':'🔒 管理員尚未開放';b.classList.toggle('accessRestricted',!ok);
+ });
+}
+async function accessLoad(){
+ try{
+  const v=await cloudFetch('/rest/v1/rpc/fundesk_access_features',{method:'POST',body:'{}'});
+  if(!v||!['admin','teacher','restricted','disabled','guest','legacy'].includes(v.role))throw Error('role invalid');
+  accessState={role:v.role,features:v.features&&typeof v.features==='object'?v.features:{}};
+ }catch(e){accessState={role:'disabled',features:{}};console.warn('FunDesk 權限驗證失敗，拒絕載入教師資料：',e);throw Error('無法驗證帳戶權限，請檢查 Supabase 權限函式及網路連線。'+String(e?.message||''))}
+ accessNav();if(!accessCan(view))view=accessCan('seats')?'seats':'accessDenied';
+}

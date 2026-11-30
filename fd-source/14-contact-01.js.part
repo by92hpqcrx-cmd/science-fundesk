@@ -1,0 +1,275 @@
+function renderContact(){
+ const date=contactChosenDate||today(),code=cl;
+ return `<div class="contactShell"><section class="panel contactForm"><div class="panelHead"><div><small class="chalkEyebrow">國小科任 FunDesk · ${esc(fdSubject())}科任</small><div class="contactTitleRow"><h2>📒 ${esc(classDisplay(code))}聯絡簿</h2><strong id="contactHeaderPlace">本周上課地點：${esc(contactWeeklyPlace(code,date))}</strong></div><div class="contactHeaderMeta"><span id="contactHeaderDate">日期：${esc(date)}</span>　<span>導師：${esc(fdTeacherLabel(fdHomeroom(code)))} ｜ 科任：${esc(fdTeacherLabel(fdProfile().name))}</span></div></div><img id="fdContactPet" alt="班寵" style="width:86px;height:86px;object-fit:contain"><span id="fdContactRoomLink"></span></div>
+ <p class="contactMuted">選擇上課日期，輸入今天的教學內容、考試預告與今日記事，再按「發布／儲存」。同一日期重新儲存會更新原內容。</p>
+ <label for="contactDate">聯絡簿日期（臺灣時間）</label><input type="date" id="contactDate" value="${contactHtmlDate(date)}">
+ <div class="fdContactCols"><div class="fdContactLeft"><div class="fdContactCard fdBlue"><h3>📘 今日課程進度</h3><div class="fdFieldRow fdProgressLine"><label class="fdInlineCheck"><input type="checkbox" id="fdBookCheck"> 課本</label><span>第</span><input id="fdBookPage" maxlength="100" placeholder="頁碼" aria-label="課本頁碼"><span>頁</span><label class="fdInlineNote" for="fdBookNote">備註</label><input id="fdBookNote" maxlength="300" aria-label="課本備註"></div><div class="fdFieldRow fdProgressLine"><label class="fdInlineCheck"><input type="checkbox" id="fdWorkCheck"> 習作</label><span>第</span><input id="fdWorkPage" maxlength="100" placeholder="頁碼" aria-label="習作頁碼"><span>頁</span><label class="fdInlineNote" for="fdWorkNote">備註</label><input id="fdWorkNote" maxlength="300" aria-label="習作備註"></div><details id="fdLegacyLesson"><summary>其他課程內容／舊資料</summary><textarea id="contactLesson" rows="1" maxlength="3000"></textarea></details><button type="button" class="btn small outline" id="fdImportProgress">帶入當日教學進度</button></div></div>
+ <div class="fdContactMiddle"><div class="fdContactCard fdGold"><h3>✏️ 考試預告</h3><label><input type="checkbox" id="fdExamCheck"> 有考試預告</label><div class="fdFieldRow fdExamLine"><label class="fdInlineNote" for="fdExamDate">日期：</label><input id="fdExamDate" type="text" inputmode="text" maxlength="12" placeholder="12/4" aria-label="考試日期（月/日）"><span>範圍 第</span><input id="fdExamUnit" maxlength="100" aria-label="考試單元"><span>單元</span><span>模式：</span><label class="fdInlineCheck"><input type="radio" name="fdExamMode" value="紙本" checked> 紙本</label><label class="fdInlineCheck"><input type="radio" name="fdExamMode" value="平板"> 平板</label></div><div class="fdFieldRow fdExamNoteLine"><label class="fdInlineNote" for="fdExamNote">備註</label><textarea id="fdExamNote" rows="1" maxlength="300" aria-label="考試備註"></textarea></div><details id="fdLegacyExam"><summary>其他考試內容／舊資料</summary><textarea id="contactHomework" rows="1" maxlength="3000"></textarea></details></div></div>
+ <div class="fdContactRight"><div class="fdContactCard fdGreen"><label for="contactReminder">📢 今日記事</label><textarea id="contactReminder" rows="1" maxlength="3000" placeholder="輸入今日記事"></textarea></div><div class="fdContactCard fdPurple">
+ <div id="contactReplyLabel" style="font-weight:700;margin-top:12px">💬 留言區</div>
+ <div id="contactReplies" role="region" aria-labelledby="contactReplyLabel" aria-live="polite" style="min-height:3em;padding:10px 12px;margin:6px 0 12px;border:1px solid #84a696;border-radius:8px;overflow-wrap:anywhere">讀取中…</div>
+ <details id="contactNameSettings"><summary>編輯留言名稱</summary>
+ <label for="contactSubjectName">我的名稱（各班共用）</label><input id="contactSubjectName" disabled maxlength="40" placeholder="科任老師" autocomplete="off">
+ <label for="contactHomeroomName">本班導師名稱</label><input id="contactHomeroomName" disabled maxlength="40" placeholder="導師" autocomplete="off">
+ <div class="actions"><button type="button" class="btn outline" id="contactNameSave" disabled>儲存名稱</button><span id="contactNameStatus" role="status"></span></div>
+ </details>
+ <label for="contactMessage" id="fdContactMessageLabel">${esc(fdTeacherLabel(fdProfile().name,"科任老師"))}留言</label><div class="fdDailyQuote"><strong>🌷 今日給老師的祝福</strong><span data-fd-daily-quote></span></div><textarea id="contactMessage" maxlength="1000" rows="1" placeholder="輸入給導師的留言"></textarea>
+ <div class="actions"><button type="button" class="btn" id="contactMessageSend">送出留言</button></div>
+ <p id="contactMessageStatus" role="status"></p></div></div></div>
+ <div class="actions"><button type="button" class="btn" id="contactSave">💾 發布／儲存聯絡簿</button><button type="button" class="btn outline" id="contactReload">↻ 重新讀取雲端</button></div>
+ <p class="contactStatus" id="contactStatus" role="status">載入中…</p></section>
+ <aside><section class="panel contactShare"><h2>🔗 ${esc(classDisplay(code))}專屬閱讀網址</h2><p class="contactMuted">每班都有不同連結。免登入即可閱讀該班的聯絡簿與留言。</p>
+ <input type="text" readonly id="contactLink" aria-label="班級聯絡簿網址" value="讀取中…"><div class="actions"><button type="button" class="btn outline" id="contactCopy" disabled>複製網址</button><button type="button" class="btn outline" id="contactOpen" disabled>學生畫面 ↗</button><button type="button" class="btn" id="contactEnableRoom" disabled>🏫 啟用學生端動態教室</button></div><p id="contactRoomStatus" class="contactMuted" role="status">啟用後，學生持有本班聯絡簿連結即可免登入使用動態教室。</p><p class="contactMuted">持有本班聯絡簿網址的人都可查看留言並以導師身分留言，請避免在留言中填寫個資。</p></section>
+ <section class="panel contactHistory"><h2>📅 已發布日期</h2><div id="contactList">讀取中…</div></section>
+</aside></div>`;
+}
+function contactStatus(message,err=false){const e=$('contactStatus');if(e){e.textContent=message;e.style.color=err?'#97304c':'#245b48'}}
+function fdContactGrow(el){if(!el)return;el.style.height='auto';el.style.height=Math.max(36,el.scrollHeight)+'px'}
+function fdContactState(){const date=$('fdExamDate').value.trim().match(/^(\d{1,2})\s*(?:[/／.\-]|月)\s*(\d{1,2})\s*日?$/);return {book:$('fdBookCheck').checked,bp:$('fdBookPage').value,bn:$('fdBookNote').value,work:$('fdWorkCheck').checked,wp:$('fdWorkPage').value,wn:$('fdWorkNote').value,exam:$('fdExamCheck').checked,month:date?date[1]:'',day:date?date[2]:'',unit:$('fdExamUnit').value,mode:document.querySelector('[name="fdExamMode"]:checked')?.value||'紙本',en:$('fdExamNote').value}}
+function fdContactRead(value,kind){const raw=String(value||'');const mark='[FD表單:'+kind+']';const end='[/FD表單]';const i=raw.lastIndexOf(mark);if(i<0||!raw.endsWith(end))return {legacy:raw,data:{}};try{const d=JSON.parse(raw.slice(i+mark.length,-end.length));return {legacy:d.legacy||'',data:d}}catch{return {legacy:raw,data:{}}}}
+function fdContactEncode(kind,data,legacy,display){if(!display)return legacy;return [display,legacy].filter(Boolean).join('\n')+'\n[FD表單:'+kind+']'+JSON.stringify({...data,legacy})+'[/FD表單]'}
+function contactFields(){const x=fdContactState(),lesson=$('contactLesson').value,homework=$('contactHomework').value;const l=[x.book?'☑ 課本第 '+x.bp+' 頁'+(x.bn?'　備註：'+x.bn:''):'',x.work?'☑ 習作第 '+x.wp+' 頁'+(x.wn?'　備註：'+x.wn:''):''].filter(Boolean).join('\n');const h=x.exam?'日期：'+x.month+'月'+x.day+'日　範圍：第'+x.unit+'單元　模式：'+x.mode+(x.en?'\n備註：'+x.en:''):'';return {lesson:fdContactEncode('lesson',{book:x.book,bp:x.bp,bn:x.bn,work:x.work,wp:x.wp,wn:x.wn},lesson,l),homework:fdContactEncode('exam',{exam:x.exam,month:x.month,day:x.day,unit:x.unit,mode:x.mode,en:x.en},homework,h),reminders:$('contactReminder').value}}
+function fdContactLoadFields(entry){const l=fdContactRead(entry.lesson,'lesson'),h=fdContactRead(entry.homework,'exam'),x={...l.data,...h.data};$('contactLesson').value=l.legacy;$('contactHomework').value=h.legacy;$('fdLegacyLesson').open=!!l.legacy;$('fdLegacyExam').open=!!h.legacy;for(const [id,key] of [['fdBookCheck','book'],['fdWorkCheck','work'],['fdExamCheck','exam']])$(id).checked=!!x[key];for(const [id,key] of [['fdBookPage','bp'],['fdBookNote','bn'],['fdWorkPage','wp'],['fdWorkNote','wn'],['fdExamUnit','unit'],['fdExamNote','en']])$(id).value=x[key]||'';$('fdExamDate').value=x.month&&x.day?x.month+'/'+x.day:'';document.querySelectorAll('[name="fdExamMode"]').forEach(e=>e.checked=e.value===(x.mode||'紙本'));document.querySelectorAll('.fdContactCols textarea').forEach(fdContactGrow)}
+function fdContactImport(){const date=$('contactDate').value;const pages=(db.classes[cl]?.scheduleLessons||[]).filter(x=>x.date===date&&x.actualPages).map(x=>x.actualPages);const work=Object.entries(fdWorkbookWritten(cl)).filter(([p,d])=>d===date).map(([p])=>p);if(!pages.length&&!work.length)return alert('當日尚無已記錄的課本／習作進度');if(pages.length){$('fdBookCheck').checked=true;$('fdBookPage').value=pages.join('、')}if(work.length){$('fdWorkCheck').checked=true;$('fdWorkPage').value=work.join('、')}}
+
+function contactDirty(){
+ if(['contactSubjectName','contactHomeroomName'].some(id=>{
+  const input=$(id);return input&&input.value.trim()!==(input.dataset.saved||'');
+ }))return true;
+ if($('contactMessage')?.value.trim())return true;
+ const entry=(contactCache[cl]?.entries||[]).find(e=>e.entry_date===contactChosenDate)||{};
+ const old=contactSplitPoints(entry.reminders);
+ const now=contactFields();
+ return now.lesson!==(entry.lesson||'')||now.homework!==(entry.homework||'')||now.reminders!==old.reminders;
+}
+function contactSelect(date,force=false){
+ if(!force&&contactDirty()&&!confirm('目前有未儲存的修改，確定切換日期並捨棄修改？'))return false;
+ if(!force){
+  $('contactMessage').value='';
+  for(const id of ['contactSubjectName','contactHomeroomName'])$(id).value=$(id).dataset.saved||'';
+ }
+ contactChosenDate=contactSafeDate(date);const entry=(contactCache[cl]?.entries||[]).find(e=>e.entry_date===contactChosenDate)||{};
+ $('contactDate').value=contactChosenDate;
+ contactUpdatePlaceHeader();
+ $('contactReplies').textContent='正在讀取 '+contactChosenDate+' 的回應…';
+ const parsed=contactSplitPoints(entry.reminders);
+ fdContactLoadFields(entry);
+ $('contactReminder').value=parsed.reminders;fdContactGrow($('contactReminder'));
+ contactRefreshReplies();
+ contactStatus(entry.updated_at?'已載入 '+contactChosenDate+' 的紀錄':'此日期尚未發布，可開始填寫');return true;
+}
+function contactFill(data,code){
+ if(cl!==code||view!=='contact')return;
+ contactCache[code]={entries:Array.isArray(data?.entries)?data.entries:[],token:String(data?.token||'')};
+ const url=contactCache[code].token?contactViewerUrl(contactCache[code].token):'';
+ $('contactLink').value=url||'尚未建立專屬連結';$('contactCopy').disabled=!url;$('contactOpen').disabled=!url;const roomButton=$('contactEnableRoom');if(roomButton)roomButton.disabled=!url;
+ const roomHost=$('fdContactRoomLink');if(roomHost&&url){const a=document.createElement('a');a.className='btn small outline';a.textContent='🏫 動態教室';const u=new URL('student-classroom.html',location.href);u.searchParams.set('t',contactCache[code].token);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';roomHost.replaceChildren(a)}const entries=contactCache[code].entries;
+ for(const entry of entries){
+  const {points}=contactSplitPoints(entry.reminders);
+  const parsed=contactSplitPoints(entry.reminders);
+  const current=contactDailyPoints(entry.entry_date,code).map(p=>({...p,date:entry.entry_date}));
+  const publishedDay=points.filter(p=>String(p.date||entry.entry_date)===entry.entry_date);
+  if(parsed.published&&JSON.stringify(publishedDay)!==JSON.stringify(current)){
+   contactQueuePointsSync(code,entry.entry_date,true);
+  }
+ }
+ $('contactList').innerHTML=entries.length?entries.map(e=>`<button type="button" data-contact-date="${esc(e.entry_date)}">📒 ${esc(e.entry_date)}　<small>${esc((e.lesson||e.homework||e.reminders||'').slice(0,26))}</small></button>`).join(''):'<p class="contactMuted">尚未發布任何聯絡簿。</p>';
+ document.querySelectorAll('[data-contact-date]').forEach(b=>b.onclick=()=>contactSelect(b.dataset.contactDate));
+ contactSelect(contactChosenDate||today(),true);
+}
+async function contactLoad(code=cl){if(!cloudReady||!cloudSession){contactStatus('請先登入教師雲端',true);return}
+ const requestId=++contactRequestId;contactLoadingFor=code;contactStatus('正在讀取 '+classDisplay(code)+' 雲端聯絡簿…');
+ try{const data=await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
+  if(requestId!==contactRequestId)return;contactFill(data,code);return true}catch(e){if(requestId===contactRequestId&&cl===code&&view==='contact')contactStatus('讀取失敗：'+cloudErr(e)+'。請先在 Supabase SQL Editor 執行隨附的 contact_setup.sql',true)}finally{if(requestId===contactRequestId)contactLoadingFor=''}
+}
+async function contactSave(){if(contactBusy)return;if(!cloudReady){contactStatus('請登入教師雲端',true);return}
+ const x=fdContactState();if(x.exam&&(!x.month||!x.day||!x.unit||Number(x.month)<1||Number(x.month)>12||Number(x.day)<1||Number(x.day)>new Date(new Date().getFullYear(),Number(x.month),0).getDate()))return contactStatus('請填寫有效考試日期（月/日，例如 12/4）及範圍',true);const code=cl,date=contactSafeDate($('contactDate').value),fields=contactFields();if(fields.lesson.length>3000||fields.homework.length>3000)return contactStatus('課程或考試內容過長，請縮短後再發布',true);
+ const rawPublished=(contactCache[code]?.entries||[]).find(e=>e.entry_date===date)?.reminders;
+ const previously=contactSplitPoints(rawPublished);
+ const points=[
+  ...(previously.published?previously.points.filter(p=>String(p.date||date)!==date):[]),
+  ...contactDailyPoints(date,code).map(p=>({...p,date}))
+ ];
+ const alreadyPublished=previously.published;
+ const shouldPublishPoints=alreadyPublished||(points.length>0&&confirm('要一併發布當日加扣點紀錄（座號、姓名和原因）嗎？持有聯絡簿網址的人可讀取。選擇取消仍會發布已填寫的聯絡簿內容。'));
+ if(shouldPublishPoints){
+  fields.reminders+= '\n'+CONTACT_POINT_START+'\n'+JSON.stringify(points)+'\n'+CONTACT_POINT_END;
+ }
+ if(![fields.lesson,fields.homework,fields.reminders].some(x=>x.trim())){contactStatus('請至少填寫一個欄位再發布',true);return}
+ contactBusy=true;$('contactSave').disabled=true;contactStatus('正在發布到雲端…');
+ try{await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_save',{method:'POST',body:JSON.stringify({p_class_code:code,p_entry_date:date,p_lesson:fields.lesson,p_homework:fields.homework,p_reminders:contactPackClassName(fields.reminders,code,date)})});
+  if(view==='contact'&&cl===code){const refreshed=await contactLoad(code);if(view==='contact'&&cl===code&&refreshed)contactStatus('✅ '+classDisplay(code)+' 已發布到雲端，學生網頁約 20 秒內自動更新。')}}catch(e){contactStatus('❌ 儲存失敗：'+cloudErr(e),true)}finally{contactBusy=false;if($('contactSave'))$('contactSave').disabled=false}
+}
+let contactReplyRequest=0,contactReplyDeleting=false;
+async function contactDeleteReply(button){
+ if(contactReplyDeleting||!confirm('確定刪除這則導師回應？'))return;
+ const code=cl,date=button.dataset.entryDate;
+ contactReplyDeleting=true;button.disabled=true;
+ ++contactReplyRequest;
+ try{
+  const result=await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_reply_delete',{
+   method:'POST',body:JSON.stringify({p_class_code:code,p_entry_date:date,p_request_id:button.dataset.deleteReply})
+  });
+  if(result?.ok!==true)throw Error('刪除失敗');
+  button.closest('article')?.remove();
+  if(view==='contact'&&cl===code)contactStatus('已刪除導師回應。');
+ }catch(err){
+  if(view==='contact'&&cl===code)contactStatus(
+   /PGRST202|HTTP 404/.test(String(err?.message))?'請先執行 contact_replies_delete.sql，啟用回應刪除。':'刪除失敗，請再試一次。',true);
+ }finally{
+  contactReplyDeleting=false;button.disabled=false;contactRefreshReplies();
+ }
+}
+let contactMessageBusy=false,contactMessagePending=null;
+async function contactRefreshReplies(){
+ if(view!=='contact'||!cloudReady||!$('contactReplies')||contactReplyDeleting||!contactCache[cl]?.token)return;
+ const code=cl,request=++contactReplyRequest,list=$('contactReplies');
+ try{
+  const data=await cloudFetch('/rest/v1/rpc/fundesk_contact_messages',{
+   method:'POST',body:JSON.stringify({p_class_code:code})
+  });
+  if(request!==contactReplyRequest||!list.isConnected||cl!==code)return;
+  if(data?.display_names&&$('contactNameSave').disabled&&!$('contactNameSave').dataset.saving){
+   loadContactNames(data.display_names);
+  }
+  const items=Array.isArray(data?.messages)?data.messages:[];
+  if(!data?.display_names)$('contactNameStatus').textContent='請先執行 contact_message_names.sql 啟用名稱設定。';
+  const timestamp=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'short',timeStyle:'short'});
+  list.innerHTML=items.map(item=>`<article style="padding:8px 0;border-top:1px solid #c5dfd2">
+   <b>${esc(item.display_name||(item.author_role==='subject'?'科任老師':'導師'))}</b> <small>${esc(timestamp.format(new Date(item.created_at)))}</small>
+   <button type="button" class="btn small outline" data-delete-reply="${esc(item.request_id)}" data-entry-date="${esc(item.entry_date)}">刪除留言</button>
+   <div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(item.message)}</div></article>`).join('')||'目前沒有留言。';
+ }catch(err){
+  if(request!==contactReplyRequest||!list.isConnected)return;
+  list.textContent=/PGRST202|HTTP 404/.test(String(err?.message))?'請先執行 contact_messages.sql 啟用留言區。':'留言暫時無法讀取，稍後會重試。';
+ }
+}
+function postContactMessage(code,date,message,id){
+ return cloudFetch('/rest/v1/rpc/fundesk_contact_messages',{method:'POST',body:JSON.stringify({
+  p_class_code:code,p_entry_date:date,p_request_id:id,p_message:message
+ })});
+}
+async function sendContactMessage(){
+ const field=$('contactMessage'),button=$('contactMessageSend'),status=$('contactMessageStatus');
+ const message=field.value.trim(),code=cl,date=contactChosenDate;
+ if(contactMessageBusy)return;
+ if(!message){status.textContent='請輸入留言。';return;}
+ if(!contactCache[code]?.entries.length){status.textContent='請先發布一則班級聯絡簿。';return;}
+ const key=JSON.stringify([code,date,message]);
+ if(contactMessagePending?.key!==key)contactMessagePending={key,id:crypto.randomUUID()};
+ contactMessageBusy=true;button.disabled=true;status.textContent='正在送出…';
+ try{
+  await postContactMessage(code,date,message,contactMessagePending.id);
+  contactMessagePending=null;
+  if(field.isConnected&&field.value.trim()===message)field.value='';
+  status.textContent='留言已送出。';
+  contactRefreshReplies();
+ }catch(err){status.textContent=/PGRST202|HTTP 404/.test(String(err?.message))?'請先啟用留言區。':'送出失敗，請再試一次。';}
+ finally{contactMessageBusy=false;button.disabled=false;}
+}
+setInterval(()=>{if(!document.hidden&&view==='contact')contactRefreshReplies()},20000);
+function loadContactNames(names){
+ for(const [id,key] of [['contactSubjectName','subject'],['contactHomeroomName','homeroom']]){
+  const field=$(id),value=names[key]||'';
+  field.value=value;
+  field.dataset.saved=value;
+  field.disabled=false;
+ }
+ $('contactNameSave').disabled=false;
+}
+async function saveContactNames(){
+ const code=cl,button=$('contactNameSave'),status=$('contactNameStatus');
+ const subject=$('contactSubjectName'),homeroom=$('contactHomeroomName');
+ const names={subject:subject.value.trim(),homeroom:homeroom.value.trim()};
+ button.disabled=true;button.dataset.saving='yes';status.textContent='正在儲存…';
+ try{
+  const result=await cloudFetch('/rest/v1/rpc/fundesk_contact_set_names',{method:'POST',body:JSON.stringify({
+   p_class_code:code,p_subject_name:names.subject,p_homeroom_name:names.homeroom
+  })});
+  if(result?.ok!==true)throw Error('儲存失敗');
+  if(button.isConnected&&cl===code){
+   subject.dataset.saved=names.subject;homeroom.dataset.saved=names.homeroom;
+   status.textContent='留言名稱已更新。';contactRefreshReplies();
+  }
+ }catch(err){
+  if(button.isConnected)status.textContent=/PGRST202|HTTP 404/.test(String(err?.message))
+   ?'請先執行 contact_message_names.sql 啟用名稱設定。':'儲存失敗，請再試一次。';
+ }finally{button.disabled=false;delete button.dataset.saving;}
+}
+function contactBind(){classMascotSource($('fdContactPet'),currentClassMascot(),classDisplay(cl));$('fdImportProgress').onclick=fdContactImport;document.querySelectorAll('.fdContactCols textarea').forEach(e=>{e.addEventListener('input',()=>fdContactGrow(e));fdContactGrow(e)});
+ $('contactNameSave').onclick=saveContactNames;
+ $('contactMessageSend').onclick=sendContactMessage;
+ $('contactReplies').onclick=e=>{const button=e.target.closest('[data-delete-reply]');if(button)contactDeleteReply(button);};
+ contactChosenDate=today();
+ $('contactDate').onchange=e=>{const next=e.target.value;if(!contactSelect(next))e.target.value=contactChosenDate};
+ $('contactSave').onclick=contactSave;
+ $('contactReload').onclick=()=>{if(contactDirty()&&!confirm('重新讀取會捨棄未儲存的修改，是否繼續？'))return;contactLoad()};
+ $('contactCopy').onclick=async()=>{const url=$('contactLink').value;try{await navigator.clipboard.writeText(url);contactStatus('✅ 已複製班級專屬網址')}catch{ $('contactLink').select();contactStatus('請按 Ctrl+C 複製網址')}};
+ $('contactOpen').onclick=()=>window.open($('contactLink').value,'_blank','noopener,noreferrer');
+ $('contactEnableRoom').onclick=async()=>{const token=contactCache[cl]?.token,code=cl,status=$('contactRoomStatus');if(!token)return alert('請先建立本班聯絡簿連結');const button=$('contactEnableRoom');button.disabled=true;status.textContent='正在啟用學生端動態教室…';try{await cloudFetch('/rest/v1/rpc/fundesk_student_room_publish',{method:'POST',body:JSON.stringify({p_token:token,p_class_code:code})});status.textContent='✅ 已啟用！學生從本班聯絡簿即可免登入開啟動態教室。';}catch(e){status.textContent='⚠️ 啟用失敗：'+cloudErr(e)+'。請先於 Supabase SQL Editor 執行 student-classroom-setup.sql';}finally{button.disabled=false}};
+ contactLoad();
+}
+
+// --- Cloud login + seven-class secure sync (no student data in localStorage) ---
+// 全站使用內建的 Supabase 專案連線設定；不再讓舊瀏覽器設定覆蓋。
+const CLOUD_CONFIG_KEY='fundesk_cloud_public_config_v1';
+const cloudConfig={url:'https://ayvwsexnxvjjcrbtyoof.supabase.co',key:'sb_publishable_Z2rS84mJC4BK-h4oLsNNjw_CdQz240L'};
+let cloudSession=null,cloudReady=false,cloudBlocked=false,cloudQueue=Promise.resolve(),cloudOutstanding=0;
+
+// 教師共用電腦安全：連續 40 分鐘沒有實際操作，鎖定並登出（含 QR Code 登入）。
+const FUNDESK_IDLE_MS=40*60*1000;
+const FUNDESK_LAST_ACTIVE_KEY='fundesk_last_teacher_activity_v1';
+let fundeskLastActivity=Number(sessionStorage.getItem(FUNDESK_LAST_ACTIVE_KEY))||0;
+let fundeskIdleClosing=false;
+function fundeskRecordActivity(force=false){
+ if(!cloudReady||fundeskIdleClosing||document.hidden)return;
+ const now=Date.now();
+ if(fundeskLastActivity && now-fundeskLastActivity>=FUNDESK_IDLE_MS){
+  void fundeskEnforceIdleLogout();return;
+ }
+ if(force||now-fundeskLastActivity>10000){
+  fundeskLastActivity=now;
+  sessionStorage.setItem(FUNDESK_LAST_ACTIVE_KEY,String(now));
+ }
+}
+function fundeskStartActivitySession(){
+ fundeskIdleClosing=false;
+ fundeskLastActivity=Date.now();
+ sessionStorage.setItem(FUNDESK_LAST_ACTIVE_KEY,String(fundeskLastActivity));
+}
+async function fundeskEnforceIdleLogout(){
+ if(fundeskIdleClosing||!cloudSession)return;
+ fundeskIdleClosing=true;
+ // 立即鎖住畫面，避免等待雲端儲存時被繼續操作。
+ document.body.classList.add('cloud-locked');
+ const gate=document.getElementById('cloudGate');
+ if(gate)gate.hidden=false;
+ cloudGateMessage('<h2>🔒 已閒置 40 分鐘</h2><p>為保護班級與學生資料，正在結束教師登入並確認雲端儲存。</p>');
+ try{await cloudQueue;}catch(e){console.warn('閒置登出時雲端儲存狀態：',e);}
+ // 僅撤銷這台電腦的 Refresh Token，不登出教師其他裝置。
+ try{await cloudFetch('/auth/v1/logout?scope=local',{method:'POST'},false,false)}catch(e){console.warn('遠端撤銷登入未完成；仍會清除本機憑證',e)}
+ cloudReady=false;
+ cloudSession=null;
+ sessionStorage.removeItem('fundesk_cloud_session');
+ sessionStorage.removeItem(FUNDESK_LAST_ACTIVE_KEY);
+ fundeskLastActivity=0;
+ // 若有儲存錯誤，不重新整理；先顯示明確警告，避免未存資料被清空。
+ if(cloudBlocked||cloudOutstanding>0){
+  cloudGateMessage('<h2>🔒 已自動登出</h2><p>雲端儲存可能未完成，請暫時不要關閉此分頁，聯絡管理者確認資料。</p>');
+  return;
+ }
+ location.reload();
+}
+for(const eventName of ['pointerdown','keydown','touchstart','wheel']){
+ document.addEventListener(eventName,e=>{if(e.isTrusted)fundeskRecordActivity();},{passive:true,capture:true});
+}
+const fundeskCheckIdle=()=>{
+ if(!cloudSession||fundeskIdleClosing)return;
+ if(fundeskLastActivity && Date.now()-fundeskLastActivity>=FUNDESK_IDLE_MS)void fundeskEnforceIdleLogout();
+};
+setInterval(fundeskCheckIdle,15000);
+window.addEventListener('focus',fundeskCheckIdle);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fundeskCheckIdle()});
+
+let cloudRevisions={},cloudSnapshots={};
+const cloudIds=()=>[...CLASSES,'shared'];

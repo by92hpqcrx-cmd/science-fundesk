@@ -1,0 +1,312 @@
+function renderBankConfig(){return '<p class="hint">📚 第一、第二單元使用原始內建題庫；第三單元從 Supabase quiz_questions 讀取；第四單元已內建教師提供的原始題庫整理版，也可同步匯入 Supabase。依「單元 → 活動一／二／三」抽問；選「整單元」則可混合該單元三個活動。題庫沒有活動標記的題目會顯示於整單元，不會被擅自歸入某個活動。</p>'}
+function quizLogRows(){return quizList.length?quizList.slice().reverse().map(q=>`<div class="quizRow"><strong>${avatarMini(student(q.sid))} ${esc(q.label)}</strong><span>${esc(q.status)} · ${esc(q.source||'抽籤')}${q.questionText?' · '+esc(q.questionText.slice(0,42)):''}</span></div>`).join(''):'<div class="emptymsg">尚未開始本輪作答</div>'}
+function quizGameMarkup(){
+ const units=bankUnits(),grades=quizDistinct('grade'),semesters=quizDistinct('semester');
+ const gradeFilter=grades.length?`<label>年級<select id="quizGrade"><option value="">全部年級</option>${grades.map(x=>`<option value="${esc(x)}" ${gameGrade===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:'';
+ const semesterFilter=semesters.length?`<label>學期<select id="quizSemester"><option value="">全部學期</option>${semesters.map(x=>`<option value="${esc(x)}" ${gameSemester===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:'';
+ const unitOptions=units.map(unit=>`<option value="${esc(unit)}" ${unit===gameUnit?'selected':''}>${esc(unit)}（${activityPool(unit).length} 題）</option>`).join('');
+ const unitTiles=units.map(unit=>`<button type="button" class="unitSelectCard ${unit===gameUnit?'selected':''}" data-select-unit="${esc(unit)}" aria-pressed="${unit===gameUnit?'true':'false'}"><b>${esc(unit)}</b><small>${activityPool(unit).length} 題</small></button>`).join('');
+ const actOptions=['01','02','03'].map((code,i)=>`<option value="${code}" ${gameActivity===code?'selected':''}>活動${'一二三'[i]}（${activityPool(gameUnit,code).length} 題）</option>`).join('');
+ const selectedPool=gameUnit?activityPool(gameUnit,gameActivity):[];
+ let content='';
+ if(!questionBank.length)content=`<div class="quizGameEmpty"><b>題庫尚未載入</b><p>${esc(bankMessage)}</p></div>`;
+ else if(!currentQuestion)content=`<div class="quizGameEmpty"><b>${selectedPool.length?'準備好了！':'目前沒有可抽的題目'}</b><p>${selectedPool.length?'選好單元、活動與答題學生後，點選「隨機出一題」。':'請選擇有題數的活動，或確認第三、第四單元雲端題庫是否可讀取。'}</p></div>`;
+ else {const q=currentQuestion;content=`<div class="questionCard"><div class="gameStatus">${esc(q.unit)} · ${esc(q.activity?'活動'+Number(q.activity):'活動未分類')} · ${avatarMini(student(quizList.at(-1)?.sid))} ${esc(quizList.at(-1)?.label||'尚未選擇學生')}</div><div class="qstem">${esc(q.text)}</div><div class="answerChoices">${q.options.map((opt,i)=>`<button type="button" class="answerChoice" data-game-option="${i}" ${gameAnswered?'disabled':''}><span>${String.fromCharCode(65+i)}</span>${esc(opt)}</button>`).join('')}</div></div><div id="nativeQuizFeedback"></div>`}
+ return `<div class="nativeQuiz"><div class="quizUnitSelector"><div class="quizFilterRow">${gradeFilter}${semesterFilter}<label>選擇單元<select id="quizUnit"><option value="">請選擇單元</option>${unitOptions}</select></label><label>選擇活動<select id="quizActivity" ${!gameUnit?'disabled':''}><option value="" ${!gameActivity?'selected':''}>整個單元（${selectedPool.length||activityPool(gameUnit).length} 題）</option>${actOptions}</select></label></div><div class="unitSelectGrid">${unitTiles}</div><p class="hint">目前範圍：<b>${esc(gameUnit||'尚未選擇單元')}</b> ／ <b>${esc(gameActivity?'活動'+Number(gameActivity):'整個單元')}</b>；目前可抽 <b>${selectedPool.length}</b> 題。選擇活動不會混入其他活動的題目。</p></div>${content}<div class="actions"><button class="btn" id="quizNextQuestion" ${!selectedPool.length?'disabled':''}>🎲 隨機出一題</button></div></div>`;
+}
+function renderQuiz(){let unanswered=quizList.filter(x=>x.status==='待回答').length,correct=quizList.filter(x=>x.status==='答對').length;let current=quizList.length?quizList.at(-1).label:'尚未選擇學生';return `<div class="quizStudio"><section class="panel quizPickPanel"><div class="panelHead"><h2>🎯 選擇作答學生 · ${esc(classDisplay(cl))}</h2></div><label>答對加分 <input type="number" min="0" max="100" id="quizScore" value="${quizScore}" style="width:86px"></label><div class="toolDisplay" id="quizCandidate">${quizCandidateMarkup()}</div><div class="actions"><button class="btn" id="quizPick">🎲 隨機抽籤</button></div><hr><label class="quizStudentLabel" for="quizStudentSelect">老師指定學生</label><select id="quizStudentSelect"><option value="">請選擇座號與姓名</option>${students().map(st=>`<option value="${esc(st.id)}">${esc(st.no)} 號　${esc(st.name)}</option>`).join('')}</select><div class="actions"><button class="btn outline" id="quizAssign">指定這位學生作答</button></div><p class="hint">先抽籤或指定學生，再讓學生點選題目選項；答對自動加分一次，答錯只記錄結果。</p></section><section class="panel quizGamePanel"><div class="panelHead"><h2>🎮 自然科學王 · 單題問答</h2></div><div id="quizGameSlot">${quizGameMarkup()}</div></section><section class="panel quizAnswerPanel"><div class="panelHead"><h2>📝 回答與加分紀錄</h2></div><div class="quizStats" id="quizStats">待回答 <b>${unanswered}</b> 人 · 已答對 <b>${correct}</b> 人</div><div id="quizHistory" class="quizHistory">${quizLogRows()}</div><div class="actions"><button class="btn small danger" id="quizClear">清空本次名單</button></div><p class="hint">答對加分會保存在目前班級的獎懲紀錄；清空本輪不會撤銷已發出的分數。</p></section></div>`}
+function refreshQuizOnly(){const c=$('quizCandidate'),h=$('quizHistory'),s=$('quizStats');if(!c||!h||!s)return;c.innerHTML=quizCandidateMarkup();s.innerHTML=`待回答 <b>${quizList.filter(q=>q.status==='待回答').length}</b> 人 · 已答對 <b>${quizList.filter(q=>q.status==='答對').length}</b> 人`;h.innerHTML=quizLogRows()}
+function addQuizStudent(st,source){if(!st)return;if(currentQuestion&&!gameAnswered){alert('請先完成目前題目，再更換作答學生。');return}if(quizPicked.has(st.id)){alert('這位學生本輪已選過；請先清空本輪名單。');return}quizPicked.add(st.id);quizScore=Math.max(0,Math.min(100,Number($('quizScore').value)||0));quizList.push({id:uid(),sid:st.id,label:`${st.no} 號 ${st.name}`,score:quizScore,status:'待回答',source});currentQuestion=null;gameAnswered=false;refreshQuizOnly();refreshGameOnly()}
+function refreshGameOnly(){const slot=$('quizGameSlot');if(!slot)return;slot.innerHTML=quizGameMarkup();hookNativeQuiz()}
+function nextNativeQuestion(){
+ if(!gameUnit)return alert('請先選擇單元');
+ if(!quizList.length)return alert('請先抽籤或指定一位學生');
+ if(quizList.at(-1).status!=='待回答')return alert('目前學生已作答，請先抽籤或指定下一位學生');
+ const pool=activityPool(gameUnit,gameActivity);
+ if(!pool.length)return alert('此活動尚無可用題目，請選擇其他活動或確認雲端題庫');
+ const filterKey=gameUnit+'|'+gameActivity;
+ const eligible=pool.filter(q=>q.id!==lastQuestionIds[filterKey]);
+ currentQuestion=(eligible.length?eligible:pool)[Math.floor(Math.random()*(eligible.length||pool.length))];
+ lastQuestionIds[filterKey]=currentQuestion.id;
+ gameAnswered=false;refreshGameOnly();
+}
+function answerNativeQuestion(index){const q=currentQuestion,record=quizList.at(-1);if(!q||!record||gameAnswered||record.status!=='待回答')return;gameAnswered=true;record.questionText=q.text;record.unit=q.unit;record.status=index===q.answerIndex?'答對':'答錯';if(index===q.answerIndex&&record.score>0){cls().points.push({sid:record.sid,date:$('sessionDate').value,delta:record.score,reason:'自然科學王 '+q.unit+' 單題答對（'+record.source+'）'});save();contactQueuePointsSync(cl,$('sessionDate').value)}
+ document.querySelectorAll('[data-game-option]').forEach(b=>{b.disabled=true;const i=Number(b.dataset.gameOption);if(i===q.answerIndex)b.classList.add('correct');else if(i===index)b.classList.add('wrong')});const fb=$('nativeQuizFeedback');if(fb){fb.className='gameFeedback '+(index===q.answerIndex?'win':'lose');fb.innerHTML=`<strong>${index===q.answerIndex?'🎉 恭喜答對！太棒了！':'💪 再加油！下次一定會更好！'}</strong><p><b>正確答案：</b>${esc(String.fromCharCode(65+q.answerIndex))}．${esc(q.options[q.answerIndex])}</p><p><b>詳解：</b>${esc(q.explanation)}</p><p class="hint">${index===q.answerIndex?'已自動記錄加分 '+record.score+' 點。':'本題不加分，已記錄答錯。'}請選下一位學生並隨機出題。</p>`}refreshQuizOnly()}
+function loadQuestionBank(){
+ const raw=Array.isArray(window.NATURE_QUESTIONS)?window.NATURE_QUESTIONS:[];
+ questionBank=[...raw.map((r,i)=>normalizeQuestion(r,i)).filter(q=>q&&['01','02'].includes(q.unitNo)),...UNIT4_EMBEDDED_BANK.map((r,i)=>normalizeQuestion(r,'u4-'+i)).filter(q=>q&&q.unitNo==='04')];
+ bankMessage=questionBank.length?'已內建第一、第二、第四單元題庫，正在載入第三單元':'錯誤：第一、第二單元原始題庫沒有載入';
+ if(!bankUnits().includes(gameUnit))gameUnit='';
+ currentQuestion=null;gameAnswered=false;refreshGameOnly();
+ loadCloudQuizUnits();
+}
+async function loadCloudQuizUnits(){
+ const version=++bankRequestVersion;
+ bankBusy=true;
+ const url='https://ayvwsexnxvjjcrbtyoof.supabase.co';
+ const key='sb_publishable_Z2rS84mJC4BK-h4oLsNNjw_CdQz240L';
+ const reports=[], accepted=[];
+ try{
+   for(const table of ['quiz_questions','nature_questions']){
+     const rows=[];let failure='';
+     for(let offset=0;offset<5000;offset+=500){
+       let res;
+       try{res=await fetch(`${url}/rest/v1/${table}?select=*&limit=500&offset=${offset}`,{headers:{apikey:key,Accept:'application/json'},cache:'no-store'});}catch(e){failure='網路連線失敗：'+e.message;break}
+       if(!res.ok){failure=`HTTP ${res.status}`+(res.status===401||res.status===403?'（公開讀取權限不足）':res.status===404?'（資料表不存在或不可見）':'');break}
+       const page=await res.json();
+       if(!Array.isArray(page)){failure='回傳資料不是題目陣列';break}
+       rows.push(...page);if(page.length<500)break;
+     }
+     if(version!==bankRequestVersion)return;
+     if(failure){reports.push(`${table}：${failure}`);continue}
+     let unmatched=0,invalid=0,otherUnit=0,found3=0,found4=0;
+     rows.forEach((row,i)=>{
+       const code=decodeUnitActivity(row);
+       if(!['03','04'].includes(code.no)){otherUnit++;return}
+       const q=normalizeQuestion(row,table+'-'+i);
+       if(!q){invalid++;return}
+       if(q.unitNo==='03')found3++;else found4++;
+       accepted.push(q);
+     });
+     reports.push(`${table}：讀取 ${rows.length} 筆，第三單元 ${found3} 題、第四單元 ${found4} 題；其他單元或無法分類 ${otherUnit} 筆，題目／選項／答案不完整 ${invalid} 筆`);
+   }
+   if(version!==bankRequestVersion)return;
+   const ids=new Set(questionBank.map(q=>q.unitNo+':'+q.text.trim()));
+   accepted.forEach(q=>{const id=q.unitNo+':'+q.text.trim();if(!ids.has(id)){ids.add(id);questionBank.push(q)}});
+   const n3=questionBank.filter(q=>q.unitNo==='03').length,n4=questionBank.filter(q=>q.unitNo==='04').length;
+   const unknown=accepted.filter(q=>!q.activity).length;
+   bankMessage=`第一、第二、第四單元內建；第三單元 ${n3} 題，第四單元 ${n4} 題`;
+   bankCloudNotice=reports.join('；')+(unknown?`；另有 ${unknown} 題缺少活動代碼，只能從整單元抽題`:'')+(!n3||!n4?'。如果題庫確實有資料，請執行隨附的診斷 SQL，檢查實際欄位與 RLS；無法僅靠網頁自行補出未匯入的題目。':'');
+ }catch(err){
+   if(version!==bankRequestVersion)return;
+   bankMessage='第一、第二單元可用；雲端讀取發生錯誤';
+   bankCloudNotice='錯誤：'+String(err?.message||err)+'；'+reports.join('；');
+ }finally{if(version===bankRequestVersion){bankBusy=false;refreshGameOnly()}}
+}
+function hookNativeQuiz(){
+ const chooseUnit=value=>{gameUnit=value;gameActivity='';currentQuestion=null;gameAnswered=false;refreshGameOnly()};
+ const select=$('quizUnit');if(select)select.onchange=e=>chooseUnit(e.target.value);
+ document.querySelectorAll('[data-select-unit]').forEach(b=>b.onclick=()=>chooseUnit(b.dataset.selectUnit));
+ const activitySelect=$('quizActivity');if(activitySelect)activitySelect.onchange=e=>{gameActivity=e.target.value;currentQuestion=null;gameAnswered=false;refreshGameOnly()};
+ const gradeSelect=$('quizGrade');if(gradeSelect)gradeSelect.onchange=e=>{gameGrade=e.target.value;currentQuestion=null;gameAnswered=false;refreshGameOnly()};
+ const semesterSelect=$('quizSemester');if(semesterSelect)semesterSelect.onchange=e=>{gameSemester=e.target.value;currentQuestion=null;gameAnswered=false;refreshGameOnly()};
+ const next=$('quizNextQuestion');if(next)next.onclick=nextNativeQuestion;
+ document.querySelectorAll('[data-game-option]').forEach(b=>b.onclick=()=>answerNativeQuestion(Number(b.dataset.gameOption)));
+}
+function taipeiNowParts(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());return Object.fromEntries(p.map(x=>[x.type,x.value]));}
+function nowTaipeiMs(){const p=taipeiNowParts();return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second);}
+function todayTaipei(){let p=taipeiNowParts();return `${p.year}-${p.month}-${p.day}`;}
+function safeTime(s){return /^([01]\d|2[0-3]):[0-5]\d$/.test(s||'')?s:null;}
+const CLASS_PERIODS=[['08:50','09:30'],['09:40','10:20'],['10:35','11:15'],['11:25','12:05'],['13:20','14:00'],['14:10','14:50'],['15:00','15:40']];
+function clockSeconds(t){const x=t.split(':').map(Number);return x[0]*3600+x[1]*60;}
+function nearestClassEnd(){const p=taipeiNowParts(),now=(+p.hour%24)*3600+(+p.minute)*60+(+p.second);const hit=CLASS_PERIODS.find(x=>now>=clockSeconds(x[0])&&now<clockSeconds(x[1]));return hit?hit[1]:'';}
+function classClockState(now){for(let i=0;i<CLASS_PERIODS.length;i++){const [begin,end]=CLASS_PERIODS[i],b=clockSeconds(begin),e=clockSeconds(end);if(now>=b&&now<e)return {label:`第 ${i+1} 節上課中`,seconds:e-now,mode:'class'};if(now<b)return {label:i===0?'尚未上課':i===4?'午休時間':'課間休息',seconds:b-now,mode:'break'};}return {label:'今日課程已結束',seconds:0,mode:'ended'};}
+function showWallClock(){const el=$('wallClock');if(!el)return;const p=taipeiNowParts();el.textContent=`${p.hour}:${p.minute}:${p.second}`;const remaining=$('classRemain');if(!remaining)return;const now=(+p.hour%24)*3600+(+p.minute)*60+(+p.second);const selected=$('classEnd')?.value||'';const target=safeTime(selected);let state;
+ if(target){const left=clockSeconds(target)-now;state=left>0?{label:'手動指定下課時間',seconds:left,mode:'class'}:{label:'指定時間已結束',seconds:0,mode:'ended'};}
+ else state=classClockState(now);
+ const info=$('classClockStatus');if(info)info.textContent=state.label;
+ remaining.textContent=state.mode==='ended'?'—':`${state.mode==='break'?'距下節上課 ':'本節剩餘 '}${toMMSS(state.seconds)}`;
+} 
+const EXAM_ANIMALS=[['🦖','恐龍'],['🐼','熊貓'],['🐰','兔子'],['🐱','貓咪'],['🐻','小熊']];
+function examAnimalSvg(index){
+ const cfg=[
+  ['#8DE2B0','#378F61','#FFF4D5','#AAEDC5','dino'],
+  ['#403E48','#383340','#FFF8EB','#FFFCF6','panda'],
+  ['#FFF9F5','#B58D84','#FFF0D7','#FFFFFF','rabbit'],
+  ['#F5AE74','#BA6D42','#FFF2DC','#FFD0A1','cat'],
+  ['#D99B66','#97603A','#FFF0D5','#F1B786','bear']
+ ];
+ const [body,edge,belly,face,type]=cfg[Math.max(0,Math.min(4,Number(index)||0))];
+ const shapes={
+ dino:`<path d="M41 104 L22 89 39 85 22 68 46 66 32 45 61 48 56 30 77 40 87 25 99 42" fill="#D8E97A" stroke="${edge}" stroke-width="3.5"/><path d="M46 127 Q8 149 15 111 Q20 126 39 114" fill="${body}" stroke="${edge}" stroke-width="4"/>`,
+ panda:`<ellipse cx="72" cy="32" rx="20" ry="20" fill="#45424B" stroke="${edge}" stroke-width="3"/><ellipse cx="111" cy="27" rx="18" ry="19" fill="#45424B" stroke="${edge}" stroke-width="3"/><ellipse cx="75" cy="32" rx="11" ry="11" fill="#F6B6BE"/><circle cx="35" cy="117" r="12" fill="#FFF9ED" stroke="${edge}" stroke-width="3"/>`,
+ rabbit:`<path d="M63 51 Q30 -12 52 4 Q80 20 82 53Z" fill="#FFFDF9" stroke="${edge}" stroke-width="3.5"/><path d="M71 51 Q68 -12 96 4 Q115 21 96 56Z" fill="#FFFDF9" stroke="${edge}" stroke-width="3.5"/><path d="M69 44 Q47 1 56 12 Q68 17 74 43M82 42 Q84 12 91 13 Q99 23 90 44" stroke="#F6A5B9" stroke-width="9" fill="none"/><circle cx="32" cy="126" r="12" fill="#FFFFFF" stroke="${edge}" stroke-width="3"/>`,
+ cat:`<path d="M57 50 L56 8 94 31 118 10 122 56" fill="#FFC497" stroke="${edge}" stroke-width="3.5"/><path d="M64 24 L67 38 83 35Z M107 35 L116 22 114 42Z" fill="#F6A5B1"/><path d="M41 137 Q-1 130 17 92 Q32 80 37 105 Q27 112 32 124" fill="${body}" stroke="${edge}" stroke-width="4"/><path d="M75 38 L84 49 M97 35 L99 49" stroke="#DD8957" stroke-width="6"/>`,
+ bear:`<circle cx="66" cy="38" r="23" fill="${body}" stroke="${edge}" stroke-width="3.5"/><circle cx="113" cy="34" r="21" fill="${body}" stroke="${edge}" stroke-width="3.5"/><circle cx="66" cy="38" r="12" fill="#F8C5AE"/><circle cx="113" cy="34" r="11" fill="#F8C5AE"/><circle cx="35" cy="128" r="11" fill="${body}" stroke="${edge}" stroke-width="3"/>`
+ };
+ const extra=type==='panda'?'<ellipse cx="116" cy="74" rx="16" ry="22" transform="rotate(-9 116 74)" fill="#4D4851"/>':type==='dino'?'<ellipse cx="67" cy="55" rx="10" ry="5" fill="#65BD91"/><circle cx="46" cy="105" r="6" fill="#65BD91"/>':type==='cat'?'<path d="M78 64 L92 70 M99 59 L108 70" stroke="#D98754" stroke-width="5"/>':'';
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 190" width="190" height="190"><defs><linearGradient id="coat" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="${face}"/><stop offset="1" stop-color="${body}"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round">
+ ${shapes[type]}
+ <ellipse cx="83" cy="135" rx="53" ry="43" fill="${body}" stroke="${edge}" stroke-width="4"/><ellipse cx="111" cy="139" rx="27" ry="34" fill="${belly}"/>
+ <path d="M55 151 Q47 167 61 171 L84 171 Q94 169 88 159" fill="${body}" stroke="${edge}" stroke-width="4"/><path d="M99 160 Q92 177 112 176 L130 174 Q139 169 128 158" fill="${body}" stroke="${edge}" stroke-width="4"/>
+ <path d="M108 116 Q125 121 132 139" fill="none" stroke="${edge}" stroke-width="14"/><circle cx="132" cy="140" r="10" fill="${body}" stroke="${edge}" stroke-width="3"/>
+ <ellipse cx="105" cy="78" rx="62" ry="51" fill="url(#coat)" stroke="${edge}" stroke-width="4"/>${extra}
+ <ellipse cx="128" cy="99" rx="34" ry="20" fill="${belly}" opacity=".85"/>
+ <ellipse cx="114" cy="74" rx="11.5" ry="16.5" fill="#30232A"/><ellipse cx="115" cy="68" rx="5.3" ry="7.2" fill="#FFFFFF"/><circle cx="121" cy="78" r="2" fill="#FFFFFF"/><ellipse cx="88" cy="95" rx="13" ry="9" fill="#FF9AA9" opacity=".65"/>
+ <path d="M105 52 q7 -6 15 -1" fill="none" stroke="${edge}" stroke-width="3.3"/><ellipse cx="153" cy="84" rx="5.7" ry="4.1" fill="#61403D"/>
+ <ellipse cx="153" cy="103" rx="7.4" ry="1.4" fill="#963D53"><animate attributeName="ry" values="1.4;3;9;12;9;3;1.4" dur=".98s" repeatCount="indefinite"/><animate attributeName="cy" values="102;103;104;105;104;103;102" dur=".98s" repeatCount="indefinite"/></ellipse>
+ <path d="M81 121 Q74 114 66 119" fill="none" stroke="${edge}" stroke-width="9"/><circle cx="65" cy="119" r="8" fill="${body}" stroke="${edge}" stroke-width="2.5"/></g></svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+
+/* 動物 GIF：將側身角色的四種嘴型轉成真正的 GIF 影格，再以 Blob URL 播放。 */
+const examGifCache=new Map(),examGifPending=new Map();
+function examEncodeGif(frames,w,h){
+ const data=[],add=(...v)=>data.push(...v),short=n=>add(n&255,(n>>8)&255);
+ function str(v){for(let i=0;i<v.length;i++)add(v.charCodeAt(i))}
+ str('GIF89a');short(w);short(h);add(247,0,0);add(0,0,0,255,255,255);
+ for(let i=2;i<256;i++){
+  const n=i-2,r=Math.floor(n/42),g=Math.floor((n%42)/6),b=n%6;
+  add(Math.round(r*255/5),Math.round(g*255/6),Math.round(b*255/5));
+ }
+ add(33,255,11);str('NETSCAPE2.0');add(3,1,0,0,0);
+ function lzw(pixels){
+  const out=[];let bits=0,used=0;
+  function pushCode(c){bits|=c<<used;used+=9;while(used>=8){out.push(bits&255);bits>>>=8;used-=8}}
+  for(let i=0;i<pixels.length;i++){pushCode(256);pushCode(pixels[i])}
+  pushCode(257);if(used)out.push(bits&255);return out
+ }
+ for(const frame of frames){
+  add(33,249,4,9,12,0,0,0);add(44);short(0);short(0);short(w);short(h);add(0,8);
+  const packed=lzw(frame);
+  for(let i=0;i<packed.length;i+=255){const part=packed.slice(i,i+255);add(part.length,...part)}
+  add(0);
+ }
+ add(59);return new Blob([new Uint8Array(data)],{type:'image/gif'});
+}
+async function examPrepareGif(index){
+ index=Math.max(0,Math.min(4,Number(index)||0));
+ if(examGifCache.has(index))return examGifCache.get(index);
+ if(examGifPending.has(index))return examGifPending.get(index);
+ const promise=(async()=>{
+  const raw=decodeURIComponent(examAnimalSvg(index).split(',').slice(1).join(','));
+  const w=142,h=142,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)throw Error('無法建立 GIF 繪圖環境');
+  const frames=[];
+  for(const opening of [1.4,6,12,6]){
+   const xml=raw.replace(/<animate\b[^>]*\/>/g,'').replace('ry="1.4" fill="#963D53"','ry="'+opening+'" fill="#963D53"');
+   const img=new Image();
+   await new Promise((resolve,reject)=>{
+    img.onload=resolve;img.onerror=()=>reject(Error('動物影格載入失敗'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+   });
+   ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+   const rgba=ctx.getImageData(0,0,w,h).data,pixels=new Uint8Array(w*h);
+   for(let k=0,j=0;k<rgba.length;k+=4,j++){
+    if(rgba[k+3]<100){pixels[j]=0;continue}
+    const r=Math.round(rgba[k]*5/255),g=Math.round(rgba[k+1]*6/255),b=Math.round(rgba[k+2]*5/255);
+    pixels[j]=2+(r*7+g)*6+b;
+   }
+   frames.push(pixels);
+  }
+  const url=URL.createObjectURL(examEncodeGif(frames,w,h));examGifCache.set(index,url);return url;
+ })();
+ examGifPending.set(index,promise);
+ try{return await promise}finally{examGifPending.delete(index)}
+}
+function examSetAnimalGif(index){
+ const node=document.getElementById('examLiveAnimal');if(!node)return;
+ index=Math.max(0,Math.min(4,Number(index)||0));node.dataset.gifIndex=String(index);
+ const paths=['dino.gif','panda.gif','rabbit.gif','cat.gif','bear.gif'];
+ const asset='./assets/exam-animals/'+paths[index];
+ // 預設直接載入原畫 GIF。若尚未部署原畫素材，仍可使用既有動畫備援。
+ node.onload=()=>{};
+ node.onerror=()=>{
+  const active=document.getElementById('examLiveAnimal');
+  if(!active||active.dataset.gifIndex!==String(index))return;
+  active.onerror=null;
+  active.src=examGifCache.get(index)||examAnimalSvg(index);
+  if(!examGifCache.has(index))examPrepareGif(index).then(url=>{
+   const el=document.getElementById('examLiveAnimal');
+   if(el&&el.dataset.gifIndex===String(index))el.src=url;
+  }).catch(e=>console.warn('動物動畫備援無法載入',e));
+ };
+ node.src=asset;
+}
+
+function examCurrent(entries,now){const list=entries.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return list.find(x=>{const st=Date.parse(x.date+'T'+x.start+':00Z'),en=Date.parse(x.date+'T'+x.end+':00Z');return now>=st&&now<en})||list.find(x=>Date.parse(x.date+'T'+x.start+':00Z')>now)||list.at(-1)||null}
+function examRemaining(item,now){const start=Date.parse(item.date+'T'+item.start+':00Z'),end=Date.parse(item.date+'T'+item.end+':00Z');return {start,end,seconds:Math.max(0,Math.ceil(((now<start?start:end)-now)/1000)),progress:now<start?100:now>=end?0:Math.max(0,Math.min(100,(end-now)/(end-start)*100)),status:now<start?'距離開考':now<end?'考試剩餘':'考試已結束'}}
+function renderExamClock(){const entries=cls().examSchedule||[];return `<section class="panel" id="newExamTimerPanel"><h2>🦕 測驗計時器</h2><p class="hint">新版測驗計時器：可選擇小恐龍、小熊、熊貓、兔子與小貓，搭配動物主題配色，適合學校大螢幕全螢幕使用。</p><div class="actions"><a class="btn" href="./test-timer.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;background:#426c53;color:#fff;font-size:20px;padding:14px 25px;text-decoration:none;border-radius:14px">🖥️ 開啟新版測驗計時器</a></div><iframe title="新版測驗計時器預覽" src="./test-timer.html" allowfullscreen style="width:100%;height:min(72vh,720px);min-height:420px;border:2px solid #abc8b5;border-radius:16px;margin-top:14px;background:#d6e3d5" loading="lazy"></iframe></section><section class="panel" style="display:none" data-legacy-exam-timer="true"><h2>📝 段考計時模式</h2><p class="hint">預先設定各科考試時間，畫面會隨臺灣時間自動切換科目。應到及實到人數可填報，資料獨立儲存於目前班級。</p><form id="examScheduleForm" class="formgrid examSettingsClassic"><label>考試科目<select name="subject" required><option value="國語">國語</option><option value="英文">英文</option><option value="數學">數學</option><option value="自然">自然</option><option value="社會">社會</option></select></label><label>日期<input type="date" name="date" value="${$('sessionDate').value}" required></label><label>開始時間<input name="start" type="time" required></label><label>結束時間<input name="end" type="time" required></label><label>時間動物<select name="animal">${EXAM_ANIMALS.map(([emoji,name],i)=>`<option value="${i}">${emoji} ${name}</option>`).join('')}</select></label><label>應到人數<input type="number" name="expected" min="0" max="200" value="${students().length}"></label><label>實到人數<input type="number" name="present" min="0" max="200" value="${students().length}"></label><label>考試提醒<input name="tip" placeholder="例：先寫姓名座號"></label><button type="submit" class="btn">新增考程</button></form>
+<div id="examAnimalStage" class="examAnimalStage"><div class="actions" style="justify-content:space-between;align-items:center"><span aria-hidden="true"></span><button type="button" class="btn small outline" id="examFullscreen">⛶ 全螢幕／離開</button></div><h2 id="examLiveSubject">尚未設定考程</h2><div class="examSub" id="examLivePeriod">請先新增考試科目與時間</div><div class="examStatus" id="examLiveStatus">準備開始</div><div class="examBigTime" id="examLiveTime">--:--</div><div class="examBarShell" aria-label="動物吃掉剩餘時間"><div id="examLiveEaten" class="examBarEaten"></div><div id="examLiveFill" class="examBarFill"></div><img id="examLiveAnimal" class="examBarAnimal" src="${examAnimalSvg(0)}" alt="會張合嘴的側身動物"></div><p class="examSub" id="examLiveTip">加油！一步一步完成考卷 🌟</p><div class="examAttendance"><label>應到 <input id="examLiveExpected" type="number" min="0" max="200" aria-label="應到人數"> 人</label><label>實到 <input id="examLivePresent" type="number" min="0" max="200" aria-label="實到人數"> 人</label></div></div>
+<div id="examSchedules">${entries.map(x=>`<div class="item"><div><b>${esc(x.subject)}</b> ${esc(x.date)} ${esc(x.start)}～${esc(x.end)} <span>${EXAM_ANIMALS[Math.max(0,Math.min(4,Number(x.animal)||0))][0]}</span><small>${esc(x.tip||'')}</small></div><div class="row"><strong data-exam-count="${esc(x.id)}">—</strong><button class="btn danger small" data-exam-remove="${esc(x.id)}">刪除</button></div></div>`).join('')||'<p class="hint">尚未安排考程</p>'}</div></section>`}
+let examDisplayId='';
+function updateExamCountdown(){showWallClock();const now=nowTaipeiMs(),entries=cls().examSchedule||[];
+document.querySelectorAll('[data-exam-count]').forEach(el=>{const item=entries.find(x=>String(x.id)===el.dataset.examCount);if(!item)return;const t=examRemaining(item,now);el.textContent=t.status+' '+(t.status==='考試已結束'?'':toMMSS(t.seconds));});
+const x=examCurrent(entries,now),stage=$('examAnimalStage');if(!stage)return;
+const bindId=x?String(x.id):'';if(examDisplayId!==bindId||stage.dataset.examId!==bindId){stage.dataset.examId=bindId;examDisplayId=bindId;$('examLiveSubject').textContent=x?x.subject:'尚未設定考程';$('examLivePeriod').textContent=x?x.date+'　'+x.start+'～'+x.end:'請先新增考試科目與時間';$('examLiveTip').textContent=x?.tip||'加油！一步一步完成考卷 🌟';examSetAnimalGif(x?.animal||0);$('examLiveExpected').value=x?.expected??students().length;$('examLivePresent').value=x?.present??students().length;}
+const t=x?examRemaining(x,now):null;$('examLiveTime').textContent=t?toMMSS(t.seconds):'--:--';$('examLiveStatus').textContent=t?t.status:'準備開始';const progress=t?t.progress:100,eaten=100-progress;$('examLiveFill').style.width=progress+'%';$('examLiveFill').style.left=eaten+'%';$('examLiveEaten').style.width=eaten+'%';$('examLiveAnimal').style.left=eaten+'%';
+}
+// 倒數計時音效由點擊「開始」啟用（瀏覽器須有使用者手勢）。
+let toolTimerAudio=null,toolTimerLastSoundSecond=null;
+function enableToolTimerSound(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!toolTimerAudio)toolTimerAudio=new AC();
+  if(toolTimerAudio.state==='suspended')toolTimerAudio.resume().catch(()=>{});
+ }catch(e){console.warn('音效無法啟用',e)}
+}
+function toolTimerTone(freq=880,at=0,duration=.13,volume=.15){
+ try{
+  if(!toolTimerAudio||toolTimerAudio.state!=='running')return;
+  const ctx=toolTimerAudio,osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+at;
+  osc.type='sine';osc.frequency.setValueAtTime(freq,start);
+  gain.gain.setValueAtTime(.0001,start);
+  gain.gain.exponentialRampToValueAtTime(volume,start+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.start(start);osc.stop(start+duration+.02);
+ }catch(e){console.warn('播放提示音失敗',e)}
+}
+function toolTimerFinalAlarm(){
+ // 三聲清楚的叮叮叮，最後一聲稍長。
+ toolTimerTone(880,0,.24,.20);
+ toolTimerTone(1047,.34,.24,.20);
+ toolTimerTone(1319,.68,.43,.23);
+}
+function updateCountdown(){
+ let previous=timerSeconds;
+ if(timerDeadline!==null){
+  timerSeconds=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+  if(timerSeconds!==previous){
+   // 從 10 秒起每秒一聲，不因 250ms 刷新頻率重複播放。
+   if(timerSeconds<=10&&timerSeconds>0&&toolTimerLastSoundSecond!==timerSeconds){
+    toolTimerLastSoundSecond=timerSeconds;
+    toolTimerTone(timerSeconds<=3?1175:880,0,.11,.14);
+   }
+   if(timerSeconds===0){
+    timerDeadline=null;clearInterval(timerTick);timerTick=null;
+    if(!timerNotified){timerNotified=true;toolTimerFinalAlarm();}
+   }
+  }
+ }
+ const display=$('timerShow');
+ if(display){
+  display.textContent=toMMSS(timerSeconds);
+  const urgent=timerSeconds<=10&&timerSeconds>0&&((timerDeadline!==null)||timerNotified);
+  display.classList.toggle('timerUrgent',urgent);
+  display.classList.toggle('timerFinished',timerSeconds===0&&timerNotified);
+  display.style.setProperty('--timer-zoom',urgent?(1+(11-timerSeconds)*.055).toFixed(3):'1');
+ }
+ const panel=$('toolTimerPanel');
+ if(panel){
+  panel.classList.toggle('timerLastTen',timerSeconds>0&&timerSeconds<=10&&timerDeadline!==null);
+  panel.classList.toggle('timerEnded',timerSeconds===0&&timerNotified);
+ }
+ const fill=$('toolTimerFill');
+ if(fill){
+  const ratio=Math.min(1,Math.max(0,timerSeconds/Math.max(1,timerBaseSeconds)));
+  fill.style.width=(ratio*100)+'%';
+  const bar=fill.parentElement;
+  if(bar){bar.setAttribute('aria-valuenow',String(Math.round(ratio*100)));const pet=bar.querySelector('.toolMascot');if(pet)pet.style.left='clamp(0px, calc('+((1-ratio)*100)+'% - 38px), calc(100% - 76px))';}
+ }
+ const start=$('timerStart');if(start)start.textContent=timerDeadline!==null?'暫停':timerSeconds===0?'重新開始':'開始';
+}
+function setTimer(seconds){
+ clearInterval(timerTick);timerTick=null;timerDeadline=null;
+ timerSeconds=Math.max(1,Math.min(359999,Math.floor(Number(seconds)||300)));
+ timerBaseSeconds=timerSeconds;timerNotified=false;toolTimerLastSoundSecond=null;
+ updateCountdown();
+}
+function toggleTimer(){
+ enableToolTimerSound();
+ if(timerDeadline!==null){
+  timerSeconds=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));
+  timerDeadline=null;clearInterval(timerTick);timerTick=null;updateCountdown();return;
+ }
+ if(timerSeconds<=0)timerSeconds=timerBaseSeconds||300;
+ timerDeadline=Date.now()+timerSeconds*1000;
+ timerNotified=false;toolTimerLastSoundSecond=null;
+ timerTick=setInterval(updateCountdown,200);updateCountdown();
+}

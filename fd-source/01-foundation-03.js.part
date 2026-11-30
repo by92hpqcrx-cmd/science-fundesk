@@ -1,0 +1,30 @@
+function fundeskMascotCode(code){
+ const c=String(code||'');if(FDESK_MASCOT_IMAGE[c])return c;
+ const i=CLASSES.indexOf(c);return '50'+String(Math.min(7,Math.max(1,(i<0?0:i)%7+1)));
+}
+// 班寵設定與動態教室共用 db.classes[班級].classPetType，且依教師雲端帳號儲存。
+// 未自行選擇前保留原本的 501～507 班級吉祥物。
+function currentClassMascot(code=cl){
+ const original=fundeskMascotCode(code);
+ const chosenId=String(db.classes[code]?.classPetType||'');
+ const selected=ROOM_PETS.find(p=>p.id===chosenId);
+ return selected?{code:chosenId,src:'/science-fundesk/class-pets/'+encodeURIComponent(chosenId)+'.svg',name:selected.name,fallback:FDESK_MASCOT_IMAGE[original]}:
+  {code:original,src:FDESK_MASCOT_IMAGE[original],name:FDESK_MASCOT_NAME[original]||'企鵝',fallback:''};
+}
+function classMascotSource(img,info,label){
+ if(!img)return;
+ img.onerror=()=>{img.onerror=null;if(info.fallback&&img.getAttribute('src')!==info.fallback)img.src=info.fallback};
+ if(img.getAttribute('src')!==info.src)img.src=info.src;
+ img.alt=label+' '+info.name+'班寵';
+ img.loading='eager';img.hidden=false;
+}
+function refreshClassPetSelect(){
+ const picker=$('classPetMainSelect');
+ if(!picker)return;
+ const current=String(db.classes[cl]?.classPetType||'');
+ const next=[{id:'',name:'使用原本吉祥物',emoji:'✨'},...ROOM_PETS];
+ const same=picker.options.length===next.length&&Array.from(picker.options).every((o,i)=>o.value===next[i].id);
+ if(!same){picker.replaceChildren();next.forEach(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.emoji+' '+p.name;picker.append(option)})}
+ picker.value=ROOM_PETS.some(p=>p.id===current)?current:'';
+ picker.disabled=!db.classes[cl]||!cloudReady;
+}

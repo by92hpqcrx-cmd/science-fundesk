@@ -1,0 +1,226 @@
+function scheduledLabTopics(lesson){
+ const topic=String(lesson.topic||'').trim();
+ const tagged=[...topic.matchAll(/【(?:實驗|實作)】([^；;【]+)/g)].map(match=>match[1].trim());
+ const topics=tagged.length?tagged:String(lesson.type).includes('實驗')?[topic]:[];
+ return topics.filter(name=>name&&!/教師示範/.test(name));
+}
+function plannedLabSheets(lessons,saved,seats,people){
+ const byExperiment=new Map();
+ const key=(date,topic)=>JSON.stringify([date,topic]);
+ for(const sheet of saved)byExperiment.set(key(sheet.date,sheet.topic),sheet);
+ for(const lesson of lessons){
+  const date=isoDate(String(lesson.date||'').replaceAll('/','-'));
+  if(!date||lesson.type==='停課')continue;
+  for(const topic of scheduledLabTopics(lesson)){
+   const id=key(date,topic),existing=byExperiment.get(id);
+   if(existing){
+    if(!existing.groups&&lesson.period&&!existing.periods.includes(lesson.period))existing.periods.push(lesson.period);
+    continue;
+   }
+   byExperiment.set(id,{id:'scheduled:'+id,date,topic,periods:lesson.period?[lesson.period]:[]});
+  }
+ }
+ const sheets=[...byExperiment.values()].sort((a,b)=>a.date.localeCompare(b.date)||
+  String(a.periods?.[0]||'').localeCompare(String(b.periods?.[0]||''),'zh-Hant',{numeric:true}));
+ return sheets.map((sheet,index)=>{
+  if(!sheet.groups)sheet.groups=labAssignments(seats,people,sheets[index-1]);
+  return sheet;
+ });
+}
+function labDutyCards(sheets,activeDate){
+ const active=sheets.find(s=>s.date>=activeDate)||sheets[sheets.length-1];
+ return sheets.map(sheet=>`<details class="labDutyCard" ${sheet===active?'open':''}>
+ <summary>${esc(sheet.date)} ${esc(sheet.periods?.join('、')||'')}　${esc(sheet.topic)}</summary>
+ <div class="tablewrap">${labDutyTable(sheet)}</div>
+ <div class="actions labDutyPrintActions"><button type="button" class="btn small outline" data-print-lab="${esc(sheet.id)}">🖨️ 列印這項實驗（A4）</button><button type="button" class="btn small labPrintSingleBtn" data-print-lab-groups="${esc(sheet.id)}">🐾 列印各組單張（A4）</button><span class="labPrintHint">每組一頁・保留已分配職務</span></div></details>`).join('');
+}
+function renderLabDuty(atHome=false){
+ const {lessons,template}=labScheduleSource(),seats=layoutMap('lab'),people=students();
+ const saved=labSheets(),sheets=plannedLabSheets(lessons,saved,seats,people);
+ const assigned=new Set(seats.filter(Boolean)),unassigned=people.filter(s=>!assigned.has(s.id));
+ const date=$('sessionDate').value;
+ return `<section class="panel labDutyBoardPanel" id="labDutyPanel"><div class="panelHead labDutyBoardHeader"><div class="labBoardEmblem" aria-hidden="true">🔬</div><div class="labBoardHeading"><small>FUNDESK · 小小科學家實驗室</small><h2>${atHome?'實驗工作分配':esc(classDisplay(cl))+'｜實驗工作分配'}</h2><span>🧪 一起合作、輪流負責、愛護器材</span></div></div>
+ <p class="hint">依${template?'內建班級課表':'本班教學進度'}與實驗座位自動排表，同一天同項實驗合併為一張。</p>
+ ${unassigned.length?`<p class="notice">尚未安排實驗座位：${unassigned.map(s=>esc(s.no)+'號').join('、')}。</p>`:''}
+ ${!assigned.size&&sheets.length?'<p class="notice">請先匯入學生名單並確認實驗分組，表格才會顯示分工。</p>':''}
+ <div id="labDutyStatus" class="hint" role="status"></div>
+ ${sheets.length?labDutyCards(sheets,date):'<p class="emptymsg">目前沒有安排實驗。可在「我的教學進度」新增實驗課程。</p>'}
+ ${atHome?'':`<details class="labDutyCard"><summary>新增課表以外的實驗</summary><form id="labDutyForm" class="actions">
+ <label>實驗日期 <input id="labDutyDate" type="date" value="${esc(date)}" required></label>
+ <label>實驗名稱 <input id="labDutyTopic" type="text" maxlength="100" required></label>
+ <button type="submit" class="btn">建立分工表</button></form></details>`}</section>`;
+}
+function labDutyTable(sheet){
+ const columns=['組別',...labRoleColumns];
+ return `<table class="labDutyTable"><thead><tr>${columns.map(role=>`<th scope="col">${role}</th>`).join('')}</tr></thead>
+ <tbody>${sheet.groups.map(group=>`<tr><th scope="row">第${group.number}組</th>${labRoleColumns.map(role=>{
+  const member=group.members.find(s=>labDisplayRole(s.role)===role);
+  const fivePersonNoReturn=group.members.length===5&&role==='器材長（歸還）';
+  return `<td>${fivePersonNoReturn?'不分配':member?`<span>${esc(member.no)} 號</span><br>${avatarNamed(student(member.id)||member,member.name)}`:'—'}</td>`;
+ }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+// Use the exact stored experiment roles rather than seating order.
+function printLabDutyGroups(sheet){
+ const page=window.open('fundesk-experiment-print.html?v=20261123-simple','_blank');
+ if(!page){const status=$('labDutyStatus');if(status)status.textContent='請允許 FunDesk 開啟列印新分頁。';return}
+ const roleMap={'器材長（領取）':'器材長A','器材長（歸還）':'器材長B'};
+ const payload={groups:(sheet.groups||[]).map(g=>({number:g.number,members:(g.members||[]).map(m=>{
+  const role=labDisplayRole(m.role);
+  return {seat:m.no,name:m.name,role:roleMap[role]||role};
+ })}))};
+ const meta={className:classDisplay(cl),date:sheet.date,experiment:sheet.topic};
+ const send=()=>{if(!page.closed)page.postMessage({type:'FUNDESK_EXPERIMENT_GROUPS',payload,meta},location.origin)};
+ const onReady=event=>{
+  if(event.origin!==location.origin||event.source!==page||event.data?.type!=='FUNDESK_EXPERIMENT_PRINT_READY')return;
+  window.removeEventListener('message',onReady);
+  send();
+ };
+ window.addEventListener('message',onReady);
+ // Normal load event is a fallback if a browser does not deliver the ready message.
+ page.addEventListener('load',send,{once:true});
+}
+function printLabDuty(sheet){
+ const page=window.open('','_blank','width=1100,height=760');
+ if(!page){$('labDutyStatus').textContent='瀏覽器已封鎖列印視窗。請允許彈出視窗後再試。';return}
+ page.opener=null;
+ page.document.open();
+ page.document.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(sheet.topic)}｜實驗工作分配</title>
+ <base href="${esc(location.href)}"><style>.avatarMini{width:28px;height:28px;object-fit:contain;vertical-align:middle}.avatarNamed{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.avatarNamed .studentName{font-weight:700}@page{size:A4 landscape;margin:13mm}body{font:15px system-ui,"Microsoft JhengHei",sans-serif;color:#111;margin:0}
+ h1{font-size:25px;margin:0 0 8px}p{margin:0 0 15px}table{width:100%;table-layout:fixed;border-collapse:collapse}
+ th,td{border:1px solid #444;text-align:center;padding:9px 5px;overflow-wrap:anywhere}tr{break-inside:avoid}
+ th:first-child{width:9%}td{height:46px}button{margin:16px 0}@media print{button{display:none}}
+/* 班寵名稱固定在頭像最上層，放大時也不被圖像遮住。 */
+.movingRoomStage .roomPet .roomPetImage{position:relative;z-index:1}
+.movingRoomStage .roomPet .roomPetName{position:relative;z-index:50;isolation:isolate;flex-shrink:0;overflow:visible;max-width:none;white-space:nowrap;background:#fffffff5;box-shadow:0 2px 6px #253c3a55;pointer-events:none}
+.movingRoomStage .roomPet .roomPetCount{position:relative;z-index:49;pointer-events:none}
+
+.avatarPickerToggle{margin:10px 0;border:1px solid #d4e5f2;border-radius:12px;background:#f5faff;padding:8px 12px}.avatarPickerToggle>summary{cursor:pointer;font-weight:800;color:#345e76;padding:7px;list-style-position:inside}.avatarPickerToggle:not([open]) .avatarPicker{display:none}.avatarPickerToggle .avatarPicker{margin:10px 0 0}.pointLedgerPanel{margin:16px 0;padding:14px;border:1px solid #b8d8c9;border-radius:12px;background:#f5fcf9}.pointLedgerPanel>label{display:block;margin:8px 0}.pointLedgerPanel select{max-width:100%;padding:7px}.pointLedgerPanel .tablewrap{margin-top:12px;max-height:290px;overflow:auto}.pointLedgerPanel td{vertical-align:middle}
+
+
+</style><style id="roomPersonalHistory20261118">
+/* 餵食紀錄移入名片，獨立頁面不再保留紀錄欄 */
+.movingRoomPanel>.roomPlayArea{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;gap:8px!important;align-items:stretch!important}
+.movingRoomPanel>.roomPlayArea>.movingRoomStage,body.roomFullscreen .movingRoomPanel>.roomPlayArea>.movingRoomStage,body.roomFullscreen .shell>.main.compactDashboardMain>#content>.movingRoomPanel>.roomPlayArea>.movingRoomStage{grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important}
+.movingRoomPanel>.roomPlayArea>.roomFoodShelf,body.roomFullscreen .movingRoomPanel>.roomPlayArea>.roomFoodShelf,body.roomFullscreen .shell>.main.compactDashboardMain>#content>.movingRoomPanel>.roomPlayArea>.roomFoodShelf{grid-column:1!important;grid-row:2!important;width:100%!important;min-width:0!important;max-width:100%!important}
+.roomPersonalHistory{margin:12px 0;border:1px solid #b8d9c5;border-radius:13px;padding:12px;background:#f7fff8}.roomPersonalHistory h3{margin:0 0 9px}.roomPersonalHistoryColumns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.roomPersonalHistoryColumns>div{min-width:0}.roomPersonalHistoryColumns h4{margin:0 0 7px}.roomPersonalHistoryScroll{height:170px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px;border:1px solid #dcebe0;border-radius:10px;background:white}.roomPersonalHistoryItem{padding:8px 5px;border-bottom:1px solid #e1ebe6;font-size:12px;line-height:1.5}.roomPersonalHistoryItem:last-child{border-bottom:0}.roomPersonalHistoryItem small{display:block;color:#698072}@media(max-width:580px){.roomPersonalHistoryColumns{grid-template-columns:1fr}.roomPersonalHistoryScroll{height:120px}}
+</style></head>
+ <body><h1>${esc(sheet.topic)}｜實驗工作分配</h1><p>${esc(classDisplay(cl))}　實驗日期 ${esc(sheet.date)}</p>
+ ${labDutyTable(sheet)}<button type="button" onclick="window.print()">列印／另存 PDF</button><\/body><\/html>`);
+ page.document.close();
+ page.focus();
+}
+function bindLabDuty(){
+ const {lessons}=labScheduleSource(),seats=layoutMap('lab'),people=students();
+ const sheets=plannedLabSheets(lessons,labSheets(),seats,people);
+ const form=$('labDutyForm');
+ if(form)form.onsubmit=e=>{
+  e.preventDefault();
+  const topic=$('labDutyTopic').value.trim(),date=isoDate($('labDutyDate').value),status=$('labDutyStatus');
+  if(!topic||!date){status.textContent='請輸入實驗名稱及日期。';return}
+  const saved=labSheets();
+  if(sheets.some(s=>s.topic===topic&&s.date===date)){status.textContent='這項實驗已有分工表，請展開下方同日期、同名稱的紀錄。';return}
+  const assigned=new Set(seats.filter(Boolean));
+  const unassigned=students().filter(s=>!assigned.has(s.id));
+  if(!assigned.size||unassigned.length){
+   status.textContent=unassigned.length?'請先在首頁的實驗分組安排這些學生的座位：'+unassigned.map(s=>s.no+'號').join('、'):'目前沒有可分配的學生。';
+   return;
+  }
+  const previous=sheets.filter(s=>s.date<=date).pop();
+  const sheet={id:uid(),topic,date,groups:labAssignments(seats,people,previous)};
+  cls().labDutySheets=[...saved,sheet];save();render();
+  document.querySelector(`[data-print-lab="${sheet.id}"]`).closest('details').open=true;
+  $('labDutyStatus').textContent='已建立 '+topic+' 的分工表。';
+ };
+ document.querySelectorAll('[data-print-lab]').forEach(button=>button.onclick=()=>{
+  const sheet=sheets.find(s=>s.id===button.dataset.printLab);if(sheet)printLabDuty(sheet);
+ });
+ document.querySelectorAll('[data-print-lab-groups]').forEach(button=>button.onclick=()=>{
+  const sheet=sheets.find(s=>s.id===button.dataset.printLabGroups);if(sheet)printLabDutyGroups(sheet);
+ });
+}
+
+const rpsMoves=[['✊','石頭'],['✋','布'],['✌️','剪刀']];
+const rpsResult=(left,right)=>(left-right+3)%3;
+function renderRps(){
+ const roster=[...students()].sort((a,b)=>a.no-b.no);
+ const options=roster.map(s=>`<option value="${esc(s.id)}">${esc(s.no)} 號　${esc(s.name)}</option>`).join('');
+ return `<section class="panel rpsPanel"><div class="panelHead"><h2>🎲 課間小遊戲</h2><button class="btn outline" type="button" data-goto="seats">回首頁</button></div>
+ <div class="breakGameMenu" id="breakGameMenu"><p class="breakGameIntro">請先選擇遊戲，再進入遊戲畫面</p><div class="breakGameCards">
+ <button type="button" class="breakGameCard" id="rpsOpenGame"><span class="breakGameIcon">✊✋✌️</span><strong>和老師猜拳</strong><small>剪刀、石頭、布挑戰</small><span class="breakGameLaunch">進入遊戲</span></button>
+ <button type="button" class="breakGameCard" data-guess-where="1"><span class="breakGameIcon">🚪🐾🚪</span><strong>猜猜我在哪兒</strong><small>抽選班寵，猜三扇門</small><span class="breakGameLaunch">進入遊戲</span></button></div></div>
+ <div id="breakRpsGame" hidden><div class="rpsGameHeader"><h2>✊ 和老師猜拳</h2><div class="actions"><button type="button" class="btn outline" id="rpsFullscreenBtn">⛶ 全螢幕</button><button type="button" class="btn outline" id="rpsBackMenu">← 返回遊戲選單</button></div></div>
+ ${!roster.length?'<p class="notice">班上至少需要一位學生才能開始遊戲。</p>':`
+ <form id="rpsForm">
+ <fieldset class="rpsModes"><legend>選擇學生</legend>
+ <label><input type="radio" name="rpsMode" value="random" checked> 隨機抽一位</label>
+ <label><input type="radio" name="rpsMode" value="teacher"> 老師指定一位</label></fieldset>
+ <div class="rpsSelects" id="rpsSelects" hidden><label>參賽學生<select id="rpsStudent">${options}</select></label></div>
+ <div class="actions"><button type="submit" class="btn" id="rpsStart">選手出場</button></div>
+ </form>
+ <div class="rpsArena"><div class="rpsPlayers" id="rpsPlayers"></div>
+ <p id="rpsStatus" role="status" aria-live="polite">選一位學生來挑戰老師！</p>
+ <div class="rpsChoices" id="rpsChoices" hidden>${rpsMoves.map(([icon,name],index)=>`<button class="btn" type="button" data-rps-hand="${index}">${icon} ${name}</button>`).join('')}</div>
+ </div>`}</div></section>`;
+}
+function bindRps(){
+ const menu=$('breakGameMenu'),arena=$('breakRpsGame'),startGame=$('rpsOpenGame'),backGame=$('rpsBackMenu'),fullBtn=$('rpsFullscreenBtn');
+ if(fullBtn&&arena){
+  fullBtn.onclick=async()=>{
+   try{
+    if(document.fullscreenElement===arena)await document.exitFullscreen();
+    else {if(document.fullscreenElement)await document.exitFullscreen();await arena.requestFullscreen()}
+   }catch(e){alert('目前無法切換全螢幕：'+String(e?.message||e))}
+  };
+  document.addEventListener('fullscreenchange',()=>{if(fullBtn.isConnected)fullBtn.textContent=document.fullscreenElement===arena?'↙ 退出全螢幕':'⛶ 全螢幕'});
+ }
+ if(startGame&&arena&&menu)startGame.onclick=()=>{menu.hidden=true;arena.hidden=false};
+ if(backGame&&arena&&menu)backGame.onclick=async()=>{if(document.fullscreenElement===arena)await document.exitFullscreen();arena.hidden=true;menu.hidden=false};
+ const form=$('rpsForm');
+ if(!form)return;
+ const picker=$('rpsStudent'),pickers=$('rpsSelects'),players=$('rpsPlayers'),status=$('rpsStatus'),start=$('rpsStart'),choices=$('rpsChoices');
+ const mode=()=>form.elements.rpsMode.value;
+ let contestant=null;
+ form.onchange=()=>{
+  pickers.hidden=mode()!=='teacher';
+  contestant=null;
+  players.replaceChildren();
+  choices.hidden=true;
+  start.textContent='選手出場';
+  status.textContent='選一位學生來挑戰老師！';
+ };
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const roster=students();
+  contestant=mode()==='teacher'?student(picker.value):roster[Math.floor(Math.random()*roster.length)];
+  if(!contestant){status.textContent='請先選擇一位學生。';return;}
+  players.innerHTML=`<article class="rpsPlayer">${avatarThumb(contestant)}
+   <span class="rpsName">${esc(contestant.name)}</span><small>${esc(contestant.no)} 號</small><div class="rpsHand">❔</div></article>
+   <article class="rpsPlayer"><img class="studentAvatarThumb" src="./fundesk-rps-teacher.webp" alt="">
+   <span class="rpsName">老師</span><small>隨機出拳</small><div class="rpsHand">❔</div></article>`;
+  choices.hidden=false;
+  status.textContent=`${contestant.name}，請選剪刀、石頭或布！`;
+  start.textContent=mode()==='random'?'重新抽選':'重新出場';
+ };
+ choices.onclick=event=>{
+  const button=event.target.closest('[data-rps-hand]');
+  if(!button||!contestant)return;
+  const hands=[Number(button.dataset.rpsHand),Math.floor(Math.random()*rpsMoves.length)];
+  const outcome=rpsResult(...hands);
+  const winner=outcome===0?-1:outcome===1?0:1;
+  players.querySelectorAll('.rpsPlayer').forEach((card,i)=>{
+   card.classList.toggle('rpsWinner',i===winner);
+   card.querySelector('.rpsFireworks')?.remove();
+   const [icon,name]=rpsMoves[hands[i]];
+   card.querySelector('.rpsHand').textContent=icon+' '+name;
+   if(i===winner){
+    const burst=document.createElement('div');
+    burst.className='rpsFireworks';burst.setAttribute('aria-hidden','true');
+    burst.innerHTML=Array.from({length:24},(_,j)=>`<i style="--angle:${j*15}deg;--spark:${j%5};--hue:${j*41%360}"></i>`).join('');
+    card.append(burst);
+   }
+  });
+  status.textContent=winner<0?'平手！再選一次出拳。':`🎉 ${winner===0?contestant.name:'老師'}獲勝！再選一個手勢即可再玩。`;
+ };
+}
+
+

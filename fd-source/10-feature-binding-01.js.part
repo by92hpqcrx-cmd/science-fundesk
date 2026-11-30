@@ -1,0 +1,158 @@
+function bindNewFeatures(){
+ if(view==='points'){
+  const ledgerSelect=$('pointLedgerStudent'),ledgerDetails=$('pointLedgerDetails');
+  const drawLedger=()=>{
+   const sid=ledgerSelect?.value,st=sid&&student(sid);if(!ledgerDetails)return;
+   if(sid==='__all_class__'){
+    const roster=students(),activeIds=new Set(roster.map(s=>String(s.id)));
+    const batches=new Map();
+    cls().points.forEach((p,i)=>{
+     if(!p.classAwardBatchId||p.cancelled||!(Number(p.delta)>0)||!activeIds.has(String(p.sid)))return;
+     const key=String(p.classAwardBatchId);
+     if(!batches.has(key))batches.set(key,[]);
+     batches.get(key).push({entry:p,index:i});
+    });
+    const eligible=[...batches.entries()].filter(([key,items])=>items.length===roster.length&&
+     new Set(items.map(x=>String(x.entry.sid))).size===roster.length&&
+     items.every(x=>Number(x.entry.delta)===Number(items[0].entry.delta)&&x.entry.date===items[0].entry.date&&String(x.entry.reason||'')===String(items[0].entry.reason||'')))
+     .sort((a,b)=>String(b[1][0].entry.date).localeCompare(String(a[1][0].entry.date)));
+    ledgerDetails.innerHTML='<p class="hint">僅顯示有完整全班批次識別的加點紀錄。舊版沒有批次識別的紀錄，為避免誤取消個別加點，請選擇學生逐筆處理。</p>'+
+     (eligible.length?'<div class="tablewrap"><table><thead><tr><th>日期</th><th>全班加點原因</th><th>每人點數</th><th>人數</th><th>修正</th></tr></thead><tbody>'+
+      eligible.map(([key,items])=>'<tr><td>'+esc(items[0].entry.date||'')+'</td><td>'+esc(items[0].entry.reason||'課堂表現')+'</td><td>+'+Number(items[0].entry.delta)+'</td><td>'+items.length+'</td><td><button type="button" class="btn small outline" data-void-class-batch="'+esc(key)+'">取消全班誤記</button></td></tr>').join('')+
+      '</tbody></table></div>':'<p class="hint">目前沒有可整批取消的全班加點紀錄。</p>');
+    ledgerDetails.querySelectorAll('[data-void-class-batch]').forEach(button=>button.onclick=()=>{
+     const id=button.dataset.voidClassBatch,found=eligible.find(([key])=>key===id);
+     if(!found)return;
+     const items=found[1];
+     if(items.some(({entry})=>entry.cancelled||ptotal(entry.sid)<Number(entry.delta)))return alert('部分學生的積點已使用，不能整批取消。請先處理相關兌換或抵扣紀錄。');
+     if(!confirm('確定取消 '+classDisplay(cl)+' '+items.length+' 位學生在 '+items[0].entry.date+' 的全班加 '+items[0].entry.delta+' 點？這會影響全班積點，原始紀錄仍保留。'))return;
+     const now=new Date().toISOString(),dates=new Set();
+     items.forEach(({entry,index})=>{
+      entry.cancelled=true;entry.cancelledAt=now;dates.add(entry.date);
+      cls().points.push({sid:entry.sid,date:$('sessionDate').value,delta:0,kind:'correction-log',reason:'取消全班誤記：'+(entry.reason||'課堂表現'),targetIndex:index,id:uid()});
+     });
+     save();dates.forEach(date=>contactQueuePointsSync(cl,date));render();
+    });
+    return;
+   }
+   if(!st){ledgerDetails.innerHTML='<p class="hint">選擇學生後可抵扣或取消單筆紀錄。</p>';return}
+   const available=ptotal(sid),due=ppenalty(sid),max=Math.max(0,Math.min(available,due));
+   const records=cls().points.map((x,i)=>({...x,_index:i})).filter(x=>String(x.sid)===String(sid)&&x.kind!=='correction-log').reverse().slice(0,40);
+   ledgerDetails.innerHTML=`<p><strong>${esc(st.name)}</strong>：可用積點 <b>${available}</b>｜累計待抵扣 <b>${due}</b></p>
+    <div class="actions"><label>抵扣點數 <input type="number" id="pointOffsetAmount" min="1" max="${max}" value="${max||1}" style="width:90px"></label><button class="btn small" id="pointOffsetApply" ${max<1?'disabled':''}>使用積點抵扣</button></div>
+    <div class="tablewrap"><table><thead><tr><th>日期</th><th>原因</th><th>點數</th><th>修正</th></tr></thead><tbody>${records.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(x.reason||'課堂表現')}${x.cancelled?'（已取消）':''}</td><td>${Number(x.delta)>0?'+':''}${Number(x.delta)||0}</td><td>${x.cancelled?'—':`<button type="button" class="btn small outline" data-void-point="${x._index}">取消誤記</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+   if($('pointOffsetApply'))$('pointOffsetApply').onclick=()=>{const amount=Number($('pointOffsetAmount').value);if(!Number.isInteger(amount)||amount<1||amount>Math.min(ptotal(sid),ppenalty(sid)))return alert('抵扣點數超出可用積點或待抵扣點數');if(!confirm(`確認使用 ${amount} 積點抵扣 ${amount} 扣點？`))return;const date=$('sessionDate').value;cls().points.push({sid,date,delta:-amount,offsetAmount:amount,kind:'penalty-offset',reason:'積點抵扣扣點',id:uid()});save();contactQueuePointsSync(cl,date);render()};
+   ledgerDetails.querySelectorAll('[data-void-point]').forEach(button=>button.onclick=()=>{const index=Number(button.dataset.voidPoint),entry=cls().points[index];if(!entry||entry.cancelled||String(entry.sid)!==String(sid))return;
+   if(entry.kind==='feeding-ticket-used')return alert('餵食券已實際使用，不能以誤記取消方式恢復。');
+   if(entry.kind==='redemption'&&entry.rewardId==='feeding-ticket'&&roomTicketBalance(cl,sid)<1)return alert('此學生目前沒有尚未使用的餵食券，不能取消這筆兌換。');const isOffset=entry.kind==='penalty-offset';if(isOffset){const following=cls().points.slice(index+1).some(x=>!x.cancelled&&x.kind==='penalty-offset'&&String(x.sid)===String(sid));if(following)return alert('請先取消這位學生較新的抵扣紀錄，避免帳目錯亂。')}
+   if(entry.kind!=='redemption'&&entry.kind!=='penalty-offset'&&Number(entry.delta)<0){
+    const remainingPenalty=cls().points.filter(x=>String(x.sid)===String(sid)&&!x.cancelled&&x!==entry&&x.kind!=='redemption'&&x.kind!=='penalty-offset'&&x.kind!=='correction-log').reduce((sum,x)=>sum+Math.max(0,-(Number(x.delta)||0)),0);
+    const offsets=cls().points.filter(x=>String(x.sid)===String(sid)&&!x.cancelled&&x.kind==='penalty-offset').reduce((sum,x)=>sum+(Number(x.offsetAmount)||0),0);
+    if(offsets>remainingPenalty)return alert('此扣點已有積點抵扣，請先取消相關抵扣紀錄，再取消原始扣點。');
+   }
+   if(Number(entry.delta)>0&&entry.kind!=='penalty-offset'&&ptotal(sid)<Number(entry.delta))return alert('這筆加點已被使用，請先取消後續兌換或抵扣紀錄。');
+   if(!confirm(`確認取消這筆「${entry.reason||'課堂表現'}」(${entry.delta} 點)？原始資料會保留並標註取消。`))return;
+   entry.cancelled=true;entry.cancelledAt=new Date().toISOString();
+   cls().points.push({sid,date:$('sessionDate').value,delta:0,kind:'correction-log',reason:'取消誤記：'+(entry.reason||'課堂表現'),targetIndex:index,id:uid()});
+   save();contactQueuePointsSync(cl,entry.date||$('sessionDate').value);render();
+   });
+  };
+  if(ledgerSelect){ledgerSelect.onchange=drawLedger;drawLedger()}
+  document.querySelectorAll('[data-point-person]').forEach(b=>b.onclick=()=>{let id=b.dataset.pointPerson;pointSelection.has(id)?pointSelection.delete(id):pointSelection.add(id);b.classList.toggle('selected',pointSelection.has(id));b.setAttribute('aria-pressed',pointSelection.has(id));$('selectedPointCount').textContent=pointSelection.size;syncPointSeatActions()});
+  document.querySelectorAll('[data-select-points]').forEach(b=>b.onclick=()=>{let val=b.dataset.selectPoints;if(val==='clear')pointSelection.clear();if(val==='all')students().forEach(s=>pointSelection.add(s.id));if(val==='group'){let group=Number($('pointGroup').value);students().forEach(s=>{if(studentGroupIndex(s.id)===([2,3,4,0,1][group]))pointSelection.add(s.id)})}render()});
+  function give(d,reason){if(!pointSelection.size){alert('請先選擇學生、全班或組別');return}const n=pointSelection.size;const enrolled=students();if(d<0&&enrolled.length>1&&enrolled.every(s=>pointSelection.has(s.id))){alert('為避免全班連坐扣分，請改為選取個別需要提醒的學生；全班加分仍可使用。');return}if(!confirm(`確定對 ${classDisplay(cl)} ${n} 位學生各${d>=0?'加':'扣'} ${Math.abs(d)} 分？`))return;const ids=[...pointSelection],note=reason||$('pointsReason').value.trim()||'課堂表現';pointSelection.clear();pointActionOpenId=null;pointActionSign=null;pointAdd(ids,d,note)}
+  function selectedBehavior(selectId,sign){const idx=Number($(selectId).value),row=BEHAVIORS[idx];if(!row||Math.sign(row[1])!==sign)return alert('請選擇有效行為');give(row[1],row[0])}
+  // 點座位下方「加點／扣點」後才展開行為選單；同一行為套用全部已選學生。
+  function syncPointSeatActions(){
+   document.querySelectorAll('[data-point-seat-actions]').forEach(panel=>{
+    const id=panel.dataset.pointSeatActions,selected=pointSelection.has(id);
+    const seat=panel.parentElement?.querySelector('.seat');
+    if(seat){seat.classList.toggle('selected',selected);seat.setAttribute('aria-pressed',String(selected))}
+    panel.hidden=!selected;
+    if(!selected){panel.replaceChildren();return}
+    const open=pointActionOpenId===id,sign=pointActionSign;
+    panel.innerHTML='<div class="pointSeatButtons"><button type="button" data-inline-point-sign="1" aria-pressed="'+(open&&sign===1)+'">＋ 加點</button>'+
+     '<button type="button" class="deduct" data-inline-point-sign="-1" aria-pressed="'+(open&&sign===-1)+'">－ 扣點</button>'+(accessCan('redemption')?'<button type="button" class="redeem" data-inline-point-sign="2" aria-pressed="'+(open&&sign===2)+'">🎁 兌點</button>':'')+'</div>'+
+     (open&&sign===2?'<select class="pointSeatBehavior" data-inline-redemption aria-label="選擇兌換項目"><option value="">選擇兌換項目…</option>'+redemptionRewards.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label)+'（'+r.cost+'點'+(r.group?'，至少2人':'')+'）</option>').join('')+'</select><div class="pointSeatHelper">將為已選 '+pointSelection.size+' 位學生兌換</div>':open?'<select class="pointSeatBehavior" data-inline-point-behavior aria-label="選擇行為並套用已選學生"><option value="">選擇'+(sign===1?'加點':'扣點')+'行為…</option>'+
+      orderedBehaviors().map(([name,delta])=>Math.sign(delta)===sign?'<option value="'+BEHAVIORS.findIndex(r=>r[0]===name)+'">'+esc(name)+'（'+(delta>0?'+':'')+delta+'點）</option>':'').join('')+'</select>'+
+      '<div class="pointSeatHelper">將套用到已選 '+pointSelection.size+' 位學生</div>':'');
+   });
+  }
+  const editor=$('pointBehaviorEditor');
+  if(editor){
+   let dragged=null;
+   function reorder(from,to,after=false){const rows=orderedBehaviors();const a=rows.find(r=>r[0]===from),b=rows.find(r=>r[0]===to);if(!a||!b||a===b||Math.sign(a[1])!==Math.sign(b[1]))return;const names=rows.map(r=>r[0]).filter(n=>n!==from);names.splice(names.indexOf(to)+(after?1:0),0,from);db.pointBehaviorOrder=names;save();render();if($('pointBehaviorEditor'))$('pointBehaviorEditor').open=true}
+   editor.addEventListener('click',e=>{const btn=e.target.closest('[data-order-move]');if(!btn)return;const row=btn.closest('[data-point-order]');const dir=Number(btn.dataset.orderMove);const target=dir<0?row.previousElementSibling:row.nextElementSibling;if(target?.dataset.pointOrder)reorder(row.dataset.pointOrder,target.dataset.pointOrder,dir>0)});
+   editor.addEventListener('dragstart',e=>{const row=e.target.closest('[data-point-order]');if(!row)return;dragged=row.dataset.pointOrder;e.dataTransfer.setData('text/plain',dragged);e.dataTransfer.effectAllowed='move'});
+   editor.addEventListener('dragover',e=>{if(dragged&&e.target.closest('[data-point-order]'))e.preventDefault()});
+   editor.addEventListener('drop',e=>{const row=e.target.closest('[data-point-order]');if(!dragged||!row)return;e.preventDefault();const rect=row.getBoundingClientRect();reorder(dragged,row.dataset.pointOrder,e.clientY>rect.top+rect.height/2);dragged=null});
+   editor.addEventListener('dragend',()=>dragged=null);
+  }
+  const pointSeatHost=$('pointPeople');
+  if(pointSeatHost){
+   pointSeatHost.addEventListener('click',event=>{
+    const button=event.target.closest('[data-inline-point-sign]');
+    if(!button)return;
+    const panel=button.closest('[data-point-seat-actions]'),id=panel?.dataset.pointSeatActions;
+    if(!id||!pointSelection.has(id))return;
+    const sign=Number(button.dataset.inlinePointSign);
+    if(pointActionOpenId===id&&pointActionSign===sign){pointActionOpenId=null;pointActionSign=null}
+    else{pointActionOpenId=id;pointActionSign=sign}
+    syncPointSeatActions();
+   });
+   pointSeatHost.addEventListener('change',event=>{
+    const redeem=event.target.closest('[data-inline-redemption]');if(redeem){const sid=redeem.closest('[data-point-seat-actions]')?.dataset.pointSeatActions;if(redeem.value&&pointSelection.has(sid)&&pointActionSign===2){const reward=redeem.value;redeem.value='';void redeemSelected(reward)}return}const select=event.target.closest('[data-inline-point-behavior]');
+    if(!select||!select.value)return;
+    const row=BEHAVIORS[Number(select.value)],sid=select.closest('[data-point-seat-actions]')?.dataset.pointSeatActions;
+    if(!row||!pointSelection.has(sid)||Math.sign(row[1])!==pointActionSign)return;
+    give(row[1],row[0]);
+   });
+  }
+  window.syncPointSeatActions=syncPointSeatActions;
+  syncPointSeatActions();
+  if($('applyAddBehavior'))$('applyAddBehavior').onclick=()=>selectedBehavior('pointAddBehavior',1);
+  if($('applyDeductBehavior'))$('applyDeductBehavior').onclick=()=>selectedBehavior('pointDeductBehavior',-1);
+  if($('giveCustomPoint'))$('giveCustomPoint').onclick=()=>{let n=Number($('customPoint').value);if(!Number.isInteger(n)||Math.abs(n)>100||n===0)return alert('請輸入 -100 至 100 之間的非零整數');give(n)};
+  document.querySelectorAll('[data-behavior]').forEach(b=>b.onclick=()=>give(Number(b.dataset.value),b.dataset.behavior));
+ }
+ if((view==='correction'||view==='tasks')&&correctionTaskId&&$('correctionTask')){
+  $('correctionTask').onchange=e=>{correctionTaskId=e.target.value;render()};
+  hwCheckBind($('correctionPeople'),correctionTaskId,()=>render());fdHwDualBind(correctionTaskId);
+  $('correctionMarkMissing').onclick=()=>{if(!confirm('只把「未登記」學生標為未繳交？請先確認這份作業確實已布置給全班。'))return;students().forEach(s=>{if(correctionStatus(correctionTaskId,s.id)==='未登記')setCorrectionStatus(correctionTaskId,s.id,'未繳交')});render()};
+  $('exportIncomplete').onclick=()=>download(`${cl}_未完成作業.csv`,'\uFEFF'+[['座號','姓名','作業','狀態'],...incompleteEntries(correctionTaskId).map(x=>[x.s.no,x.s.name,x.t.title,x.st])].map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+  $('copyIncomplete').onclick=()=>{const t=incompleteText(correctionTaskId);navigator.clipboard?.writeText(t).then(()=>alert('已複製教師用完整名單')).catch(()=>prompt('複製以下文字',t)) ?? prompt('複製以下文字',t)};
+ }
+ if(view==='board'&&correctionTaskId){
+  $('boardTask').onchange=e=>{correctionTaskId=e.target.value;render()};
+  document.querySelectorAll('[data-board-person]').forEach(b=>b.onclick=()=>{const id=b.dataset.boardPerson,s=student(id);if(s&&confirm(`確認 ${s.no} 號的作業已經完成並檢查通過？`)){setCorrectionStatus(correctionTaskId,id,'已完成');render()}});
+  $('boardFullscreen').onclick=()=>{let x=document.querySelector('.boardPanel');if(document.fullscreenElement)document.exitFullscreen?.();else x?.requestFullscreen?.()};
+  $('boardCopy').onclick=()=>{let t=incompleteText(correctionTaskId,true);navigator.clipboard?.writeText(t).then(()=>alert('已複製座號名單')).catch(()=>prompt('複製座號名單',t)) ?? prompt('複製座號名單',t)};
+  $('boardExport').onclick=()=>download(`${cl}_未完成作業_教師用.csv`,'\uFEFF'+[['座號','姓名','作業','狀態'],...incompleteEntries(correctionTaskId).map(x=>[x.s.no,x.s.name,x.t.title,x.st])].map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+ }
+ if(view==='quiz'){
+  $('quizScore').onchange=e=>{quizScore=Math.max(0,Math.min(100,Number(e.target.value)||0))};
+  $('quizPick').onclick=()=>{let pool=students().filter(st=>!quizPicked.has(st.id));if(!pool.length)return alert('這輪所有學生都選過了。請清空本輪名單。');addQuizStudent(pool[Math.floor(Math.random()*pool.length)],'隨機抽籤')};
+  $('quizAssign').onclick=()=>{const sid=$('quizStudentSelect').value;if(!sid)return alert('請先選擇學生');addQuizStudent(students().find(st=>String(st.id)===String(sid)),'老師指定')};
+  $('quizClear').onclick=()=>{if(!confirm('清空本輪問答名單？已發放的分數不會被刪除。'))return;quizList=[];quizPicked.clear();currentQuestion=null;gameAnswered=false;refreshQuizOnly();refreshGameOnly()};
+  hookNativeQuiz();
+ }
+ if(view==='tools'){
+  updateExamCountdown();if(workClockInterval)clearInterval(workClockInterval);workClockInterval=setInterval(()=>{if(view==='tools')updateExamCountdown()},1000);
+  $('examFullscreen').onclick=()=>{const stage=$('examAnimalStage');if(document.fullscreenElement)document.exitFullscreen?.();else stage?.requestFullscreen?.()};
+  for(const [field,id] of [['expected','examLiveExpected'],['present','examLivePresent']])$(id).onchange=e=>{const item=(cls().examSchedule||[]).find(x=>String(x.id)===examDisplayId);if(!item)return;const value=e.target.value===''?'':Math.max(0,Math.min(200,Number(e.target.value)||0));item[field]=value;save()};$('examScheduleForm').onsubmit=e=>{e.preventDefault();let x=Object.fromEntries(new FormData(e.target));if(Number(x.present)>Number(x.expected))return alert('實到人數不可大於應到人數');if(!safeTime(x.start)||!safeTime(x.end)||x.end<=x.start)return alert('結束時間必須晚於開始時間');if(!Array.isArray(cls().examSchedule))cls().examSchedule=[];cls().examSchedule.push({...x,id:uid()});examDisplayId='';save();render()};
+  document.querySelectorAll('[data-exam-remove]').forEach(b=>b.onclick=()=>{if(!confirm('確定刪除這筆考程？'))return;cls().examSchedule=cls().examSchedule.filter(x=>x.id!==b.dataset.examRemove);examDisplayId='';save();render()});
+ }
+}
+
+/* 動態教室 - 使用同一份雲端 db，名片開關時不重建走動場景。 */
+let roomAnimation=0,roomLastTick=0,roomWalkers=[],roomFilter='',roomOriginalClass=null,roomCardClass=null,roomObserver=null,roomSpeed="medium",roomFoodGhost=null,roomFeedingPointer=null,roomFoodChoice=null,roomFeedCandidate=null,roomFeedLastVisual=0;
+const ROOM_PETS=[{id:'dino',name:'小恐龍',emoji:'🦖'},{id:'bear',name:'小熊',emoji:'🐻'},{id:'panda',name:'小貓',emoji:'🐱'},{id:'cat',name:'小兔',emoji:'🐰'},{id:'rabbit',name:'熊貓',emoji:'🐼'},{id:'501',name:'企鵝',emoji:'🐧'},{id:'502',name:'兔兔',emoji:'🐰'},{id:'503',name:'松鼠',emoji:'🐿️'},{id:'504',name:'小鳥',emoji:'🐦'},{id:'505',name:'貓貓',emoji:'🐱'},{id:'506',name:'小狗',emoji:'🐶'},{id:'507',name:'大象',emoji:'🐘'}];
+let roomPetCandidate=false,roomPetVisualTick=0,roomPetWalker=null;
+let roomTicketFeeder=null;
+const roomFeedingPassword=()=>String(db.teacherFeedingPassword||'13579');
+function askRoomPassword(title){return new Promise(resolve=>{const dialog=document.createElement('dialog');dialog.style.cssText='width:min(360px,90vw);padding:22px;border:1px solid #a7cbb4;border-radius:16px;background:white;color:#274337';dialog.innerHTML='<form><h3>'+esc(title)+'</h3><input type="password" inputmode="numeric" autocomplete="off" required autofocus style="width:100%;font-size:24px;padding:10px"><div class="actions" style="margin-top:12px"><button type="button" class="btn outline" data-cancel>取消</button><button type="submit" class="btn">確認</button></div></form>'; (document.fullscreenElement||document.body).appendChild(dialog);let value=null;dialog.querySelector('form').onsubmit=e=>{e.preventDefault();value=dialog.querySelector('input').value;dialog.close()};dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();resolve(value)},{once:true});dialog.showModal();dialog.querySelector('input').focus()})}
+async function roomActivateTeacherFeed(){const input=await askRoomPassword('輸入動態教室密碼');if(input===null)return false;if(input!==roomFeedingPassword()){roomTicketStatus('動態教室密碼不正確');return false}roomTicketFeeder={kind:'teacher',code:cl};roomFoodChoice=null;roomFeedCandidate=null;roomPetCandidate=false;roomRefreshCandidate();roomTicketStatus('👩‍🏫 老師已驗證，請選食物與餵食對象。');return true}
+
+const roomPetAsset=id=>'/science-fundesk/class-pets/'+id+'.svg';
+const ROOM_FOODS=[{id:'apple',name:'蘋果',emoji:'🍎'},{id:'banana',name:'香蕉',emoji:'🍌'},{id:'strawberry',name:'草莓',emoji:'🍓'},{id:'grapes',name:'葡萄',emoji:'🍇'},{id:'cookie',name:'餅乾',emoji:'🍪'},{id:'donut',name:'甜甜圈',emoji:'🍩'},{id:'juice',name:'果汁',emoji:'🧃'},{id:'milk',name:'牛奶',emoji:'🥛'},{id:'bamboo',name:'竹葉',emoji:'🎋'},{id:'fish',name:'小魚',emoji:'🐟'},{id:'bone',name:'骨頭',emoji:'🦴'},{id:'pinecone',name:'松果',emoji:'🌰'},{id:'carrot',name:'紅蘿蔔',emoji:'🥕'}];
+const roomClassCodes=()=>activeCodes().filter(code=>db.classes[code]&&Array.isArray(db.classes[code].students));
