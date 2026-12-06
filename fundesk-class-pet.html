@@ -63,6 +63,50 @@ summary{cursor:pointer;font-weight:800}
 .settings p{margin-top:5px}
 progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
 @media(max-width:700px){.top{padding:10px 13px}main{padding:19px 12px 25px}.columns{grid-template-columns:1fr;gap:13px}.intro{margin-bottom:13px}.habitat{padding:9px}.card{padding:13px}.actions button{font-size:.85rem}}
+
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}
+[hidden]{display:none!important}
+.top{padding:3px 10px;min-height:30px;font-size:.83rem}
+.brand-icon{width:24px;height:24px;border-radius:7px}
+main{width:100%;flex:1;min-height:0;padding:5px 8px 7px;display:flex;flex-direction:column;gap:5px}
+.accessState{margin:0;padding:3px 6px;font-size:.76rem;line-height:1.25}
+.columns{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(210px,1fr);gap:6px;align-items:stretch}
+.habitat{display:flex;flex-direction:column;min-height:0;gap:4px;padding:5px;border-radius:13px}
+.scene{flex:1 1 0;min-height:22px;border-radius:8px}
+.scene canvas{height:100%;object-fit:contain}
+.room-label{top:2px;left:3px;padding:1px 4px;font-size:.72rem}
+.pet-info{padding:0 2px}
+#petName{font-size:1rem}
+#stage{padding:1px 5px;font-size:.73rem}
+#message,#syncStatus{padding:0 2px;min-height:0;font-size:.76rem;line-height:1.25}
+.actions{gap:3px}
+.actions button,.primary{min-height:34px;padding:3px;font-size:.79rem;border-radius:7px}
+.actions button span{display:inline;font-size:1em;margin-right:2px}
+.tool-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin:0;padding:2px}
+.tool-panel select{width:100%;min-width:0;padding:3px 5px;font-size:.83rem}
+.tool-panel button{width:auto;padding-inline:8px}
+aside{min-height:0;display:grid;gap:4px;align-content:start}
+.card{padding:4px 6px;border-radius:8px}
+.card:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px}
+.card:first-child h2{grid-column:1/-1}
+.card h2,.settings summary{font-size:.8rem;line-height:1.25}
+.stat{margin-top:3px}
+.stat-label{font-size:.74rem;line-height:1.25}
+progress,#growthMeter{height:5px;margin:2px 0}
+.small{font-size:.72rem;line-height:1.2}
+.settings{margin:0}
+.settings form{gap:3px;margin:2px 0 0}
+.settings form input,.settings form button{padding:2px 4px;font-size:.77rem}
+@media(max-width:559px) and (orientation:portrait){
+ .columns{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+}
+@media(max-height:350px){
+ .top{min-height:22px;padding:1px 8px}
+ .brand-icon{width:20px;height:20px}
+ .columns{grid-template-columns:minmax(0,1.25fr) minmax(130px,1fr)}
+ .actions button,.primary{min-height:27px}
+}
 </style>
 </head>
 <body>
@@ -70,10 +114,8 @@ progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
   <div class="brand"><span class="brand-icon" aria-hidden="true">🐾</span> FunDesk</div>
   <strong id="className"></strong>
 </div></header>
-<p id="unavailable" role="status" hidden>請先登入 FunDesk，再從側欄開啟班寵小屋。</p>
+<p id="unavailable" role="status" hidden>請從 FunDesk 動態教室開啟班寵小屋。</p>
 <main id="game" hidden>
-<h1>班寵小屋</h1>
-<p class="intro">全班一起孵蛋、照顧小夥伴，看牠慢慢長大。</p>
 <p class="accessState" id="accessState" role="status"></p>
 <div class="columns">
   <section class="habitat" aria-labelledby="petName">
@@ -91,9 +133,9 @@ progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
       <button aria-controls="toolPanel" aria-pressed="false" data-care="clean" type="button"><span aria-hidden="true">🫧</span>清潔</button>
       <button aria-controls="toolPanel" aria-pressed="false" data-care="energy" type="button"><span aria-hidden="true">🌙</span>休息</button>
     </div>
-    <div class="tool-panel" id="toolPanel" role="group" aria-labelledby="toolPrompt" hidden>
-      <p id="toolPrompt"></p>
-      <div class="tool-options" id="toolOptions"></div>
+    <div class="tool-panel" id="toolPanel" role="group" aria-label="照護用品" hidden>
+      <select id="toolOptions" aria-label="選擇照護項目"></select>
+      <button type="button" class="primary" id="applyTool">確定</button>
     </div>
   </section>
   <aside>
@@ -115,7 +157,6 @@ progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
         <input id="nameInput" aria-label="班寵名字" maxlength="12" required>
         <button type="submit">更名</button>
       </form>
-      <p class="small" id="saveStatus">養成進度會同步至目前的 FunDesk 教師帳號。</p>
     </details>
   </aside>
 </div>
@@ -188,18 +229,14 @@ function openRoom(id) {
   item = null;
   const type = careTypes[id];
   message = '來到' + type.room + '。';
-  $('toolPrompt').textContent = type.prompt;
+  $('toolOptions').setAttribute('aria-label',type.prompt);
   $('toolOptions').replaceChildren(...type.items.map(option => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.item = option.id;
-    const icon = document.createElement('span');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = option.icon + ' ';
-    button.append(icon, option.label);
-    button.addEventListener('click', () => care(id, option));
-    return button;
+    const choice = document.createElement('option');
+    choice.value = option.id;
+    choice.textContent = option.icon + ' ' + option.label;
+    return choice;
   }));
+  $('applyTool').textContent = document.querySelector('[data-care="' + id + '"]').textContent.trim();
   render();
 }
 
@@ -239,16 +276,21 @@ function animate(now) {
 }
 
 function updateTools() {
-  for (const button of $('toolOptions').children) {
-    button.setAttribute('aria-disabled', String(motionStart !== null || pending || !canCare()));
-    button.dataset.current = String(button.dataset.item === item?.id);
-  }
+  const disabled = motionStart !== null || pending || !canCare();
+  $('toolOptions').disabled = disabled;
+  $('applyTool').disabled = disabled;
 }
+
+$('applyTool').addEventListener('click',()=>{
+  if (!room) return;
+  const selection = careTypes[room].items.find(option=>option.id===$('toolOptions').value);
+  if (selection) care(room,selection);
+});
 
 function render() {
   $('game').hidden = !model;
   $('unavailable').hidden = Boolean(model);
-  if (!model) return;
+  if (!model) { $('unavailable').textContent=bridge?.unavailableMessage||'請從 FunDesk 動態教室開啟班寵小屋。'; return; }
   const state = pet();
   const hasPet = hatched(state);
   $('petName').textContent = state.name;
@@ -256,8 +298,8 @@ function render() {
   $('className').textContent = model.className;
   const access = model.usable==='teacher' || model.usable==='ticket' ? model.usable : 'view';
   const accessText = access==='teacher' ? '老師已解鎖，可不限次數照護。' : access==='ticket'
-    ? '班寵照護券已啟用，可照護一次。完成照護後才扣券。'
-    : '目前只能查看狀態。請從學生名片啟用班寵照護券，或在老師名片輸入密碼。';
+    ? '可照護一次，完成後扣券。'
+    : '目前只能查看。請啟用班寵照護券或由老師解鎖。';
   if ($('accessState').textContent!==accessText) $('accessState').textContent = accessText;
   $('warm').disabled = pending || !canCare();
   $('petSettings').hidden = access!=='teacher';
@@ -551,8 +593,8 @@ function refresh() {
   render();
 }
 
-if (model) {
-  $('nameInput').value = pet().name;
+if (bridge) {
+  if (model) $('nameInput').value = pet().name;
   updateArt();
   setInterval(refresh,2500);
   document.addEventListener('visibilitychange',refresh);
