@@ -1,6 +1,7 @@
 -- FunDesk 學生端動態教室（需由 Supabase SQL Editor 執行一次）
 -- 前置假設：public.fundesk_teacher_data 有 user_id, class_code, payload, revision 欄位。
 -- 本檔不授予 anon 存取教師資料表的權限；只開放經班級分享 token 限制的 RPC。
+begin;
 create table if not exists public.fundesk_student_room_links(
  token_hash text primary key,
  owner_id uuid not null,
@@ -27,9 +28,45 @@ end $$;
 revoke all on function public.fundesk_student_room_publish(text,text) from public;
 grant execute on function public.fundesk_student_room_publish(text,text) to authenticated;
 
+-- Helpers are internal. The shared link exposes only the active pet and its care status.
+create or replace function public.fundesk_student_room_pet_id(p_payload jsonb,p_shared jsonb,p_code text)
+returns text language sql immutable set search_path=public,pg_temp as $$
+ select case
+  when p_payload->>'classPetType' in ('dino','bear','panda','cat','rabbit','501','502','503','504','505','506','507')
+    then p_payload->>'classPetType'
+  when p_code in ('501','502','503','504','505','506','507') then p_code
+  else '50'||(1+mod(coalesce((
+    select n-1 from jsonb_array_elements_text(case when jsonb_typeof(p_shared->'classCodes')='array'
+      then p_shared->'classCodes' else '[]'::jsonb end) with ordinality as codes(code,n)
+    where code=p_code limit 1
+  ),0),7))
+ end
+$$;
+revoke all on function public.fundesk_student_room_pet_id(jsonb,jsonb,text) from public, anon, authenticated;
+
+create or replace function public.fundesk_student_room_pet_state(p_saved jsonb,p_now bigint)
+returns jsonb language plpgsql immutable set search_path=public,pg_temp as $$
+declare
+ v_warm int:=coalesce((p_saved->>'warmth')::int,0);
+ v_updated bigint:=coalesce((p_saved->>'updated')::bigint,p_now);
+ v_minutes bigint:=greatest(0,p_now-v_updated)/60000;
+ v_steps bigint;
+begin
+ v_steps:=case when v_warm>=3 then least(5,v_minutes) else 0 end;
+ return jsonb_build_object(
+  'name',left(coalesce(p_saved->>'name',''),12),'warmth',v_warm,'xp',coalesce((p_saved->>'xp')::int,0),
+  'updated',least(p_now,v_updated+60000*v_minutes),
+  'stats',jsonb_build_object(
+   'food',greatest(12,coalesce((p_saved->'stats'->>'food')::int,66)-3*v_steps),
+   'joy',greatest(12,coalesce((p_saved->'stats'->>'joy')::int,66)-2*v_steps),
+   'clean',greatest(12,coalesce((p_saved->'stats'->>'clean')::int,74)-2*v_steps),
+   'energy',greatest(12,coalesce((p_saved->'stats'->>'energy')::int,72)-2*v_steps)));
+end $$;
+revoke all on function public.fundesk_student_room_pet_state(jsonb,bigint) from public, anon, authenticated;
+
 create or replace function public.fundesk_student_room_read(p_token text)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_link public.fundesk_student_room_links%rowtype; v_payload jsonb;v_shared jsonb;v_students jsonb;v_points jsonb;
+declare v_link public.fundesk_student_room_links%rowtype; v_payload jsonb;v_shared jsonb;v_students jsonb;v_points jsonb;v_pet text;
 begin
  if p_token !~ '^[0-9a-f]{64}$' then return jsonb_build_object('error','班級連結無效');end if;
  select * into v_link from public.fundesk_student_room_links where token_hash=md5(p_token);
@@ -39,10 +76,12 @@ begin
  select d.payload into v_shared from public.fundesk_teacher_data d where d.user_id=v_link.owner_id and d.class_code='shared';
  select coalesce(jsonb_agg(jsonb_build_object('id',x->>'id','no',x->>'no','name',x->>'name','avatar',x->>'avatar')),'[]'::jsonb)
  into v_students from jsonb_array_elements(coalesce(v_payload->'students','[]'::jsonb)) x;
- select coalesce(jsonb_agg(x),'[]'::jsonb) into v_points
+ select coalesce(jsonb_agg(jsonb_build_object('sid',x->>'sid','kind',x->>'kind',
+ 'rewardId',x->>'rewardId','cancelled',coalesce((x->>'cancelled')::boolean,false))),'[]'::jsonb) into v_points
  from jsonb_array_elements(coalesce(v_payload->'points','[]'::jsonb)) x
- where x->>'kind' in ('redemption','feeding-ticket-used') and
- ((x->>'kind'='feeding-ticket-used') or (x->>'rewardId'='feeding-ticket'));
+ where x->>'kind' in ('feeding-ticket-used','pet-care-ticket-used')
+ or (x->>'kind'='redemption' and x->>'rewardId' in ('feeding-ticket','pet-care-ticket'));
+ v_pet:=public.fundesk_student_room_pet_id(v_payload,v_shared,v_link.class_code);
  return jsonb_build_object('class_code',v_link.class_code,
  'class_name',coalesce(v_shared->'classMeta'->v_link.class_code->>'name',v_link.class_code),
  'students',v_students,'points',v_points,
@@ -51,8 +90,8 @@ begin
  'roomScene',coalesce(v_payload->'roomScene','"classroom"'::jsonb),
  'roomFeedingLog',coalesce(v_payload->'roomFeedingLog','[]'::jsonb),
  'roomFeeding',coalesce(v_payload->'roomFeeding','{}'::jsonb),
- 'classPetFeedings',coalesce(v_payload->'classPetFeedings','{}'::jsonb),
- 'classPetProgress',coalesce(v_payload->'classPetProgress','{}'::jsonb),
+ 'petCare',jsonb_build_object('id',v_pet,'state',public.fundesk_student_room_pet_state(
+  v_payload->'classPetCare'->v_pet,(extract(epoch from clock_timestamp())*1000)::bigint)),
  'roomTeacherFeed',coalesce(v_payload->'roomTeacherFeed','{}'::jsonb));
 end $$;
 revoke all on function public.fundesk_student_room_read(text) from public;
@@ -66,8 +105,8 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_link public.fundesk_student_room_links%rowtype;
  v_payload jsonb;v_shared jsonb;v_points jsonb;v_log jsonb;v_student jsonb;v_target jsonb;
  v_old jsonb;v_all jsonb;v_n int;v_bought int;v_used int;v_now bigint;
- v_until bigint;v_count int;v_pet text;v_name text;v_feedername text;
- v_ticket boolean;v_id text;v_progress jsonb;v_oldpoints int;v_record jsonb;
+ v_until bigint;v_count int;v_name text;v_feedername text;
+ v_id text;v_record jsonb;
 begin
  if p_token !~ '^[0-9a-f]{64}$' then raise exception '班級連結無效';end if;
  select * into v_link from public.fundesk_student_room_links where token_hash=md5(p_token);
@@ -92,35 +131,23 @@ begin
      else x end),'[]'::jsonb) into v_all from jsonb_array_elements(v_payload->'students') x;
    v_payload:=jsonb_set(v_payload,'{students}',v_all,true);
  elsif p_action='feed' then
-   if p_food not in ('apple','banana','strawberry','grapes','cookie','donut','juice','milk','bamboo','fish','bone','pinecone','carrot')
+   if p_food is null or p_food not in ('apple','banana','strawberry','grapes','cookie','donut','juice','milk','bamboo','fish','bone','pinecone','carrot')
    then raise exception '食物選項無效';end if;
-   if p_target_type not in ('student','pet','teacher') then raise exception '餵食對象無效';end if;
-   v_ticket:=p_feeder<>'__teacher__';
-   if v_ticket then
-     select x into v_student from jsonb_array_elements(coalesce(v_payload->'students','[]'::jsonb)) x where x->>'id'=p_feeder limit 1;
-     if v_student is null then raise exception '餵食學生不存在';end if;
-     v_feedername:=v_student->>'name';
-     select count(*) into v_bought from jsonb_array_elements(v_points) x where x->>'sid'=p_feeder and x->>'kind'='redemption' and x->>'rewardId'='feeding-ticket' and coalesce((x->>'cancelled')::boolean,false)=false;
-     select count(*) into v_used from jsonb_array_elements(v_points) x where x->>'sid'=p_feeder and x->>'kind'='feeding-ticket-used' and coalesce((x->>'cancelled')::boolean,false)=false;
-     select v_used+count(*) into v_used from jsonb_array_elements(v_log) x where x->>'feederSid'=p_feeder and x->>'ticketUsed'='true' and not(x?'ledgerId');
-     if v_bought<=v_used then raise exception '餵食券不足';end if;
-   else
-     if p_passcode is distinct from coalesce(v_shared->>'teacherFeedingPassword','13579') then raise exception '動態教室密碼錯誤';end if;
-     v_feedername:='老師';
-   end if;
-   if p_target_type='teacher' and not v_ticket then raise exception '教師不可餵自己';end if;
+   if p_target_type is null or p_target_type not in ('student','teacher')
+     then raise exception '請在班寵小屋照顧班寵'; end if;
+   select x into v_student from jsonb_array_elements(coalesce(v_payload->'students','[]'::jsonb)) x where x->>'id'=p_feeder limit 1;
+   if v_student is null then raise exception '請以學生餵食券餵食';end if;
+   v_feedername:=v_student->>'name';
+   select count(*) into v_bought from jsonb_array_elements(v_points) x where x->>'sid'=p_feeder and x->>'kind'='redemption' and x->>'rewardId'='feeding-ticket' and coalesce((x->>'cancelled')::boolean,false)=false;
+   select count(*) into v_used from jsonb_array_elements(v_points) x where x->>'sid'=p_feeder and x->>'kind'='feeding-ticket-used' and coalesce((x->>'cancelled')::boolean,false)=false;
+   select v_used+count(*) into v_used from jsonb_array_elements(v_log) x where x->>'feederSid'=p_feeder and x->>'ticketUsed'='true' and not(x?'ledgerId');
+   if v_bought<=v_used then raise exception '餵食券不足';end if;
    if p_target_type='student' then
      select x into v_target from jsonb_array_elements(coalesce(v_payload->'students','[]'::jsonb)) x where x->>'id'=p_target_id limit 1;
      if v_target is null then raise exception '找不到餵食對象';end if;
      v_name:=v_target->>'name';
      v_old:=coalesce(v_payload->'roomFeeding'->p_target_id,'{}'::jsonb);
      v_n:=3;
-   elsif p_target_type='pet' then
-     v_pet:=v_payload->>'classPetType';
-     if v_pet is null or v_pet<>p_target_id then raise exception '班寵已切換，請重新整理';end if;
-     v_name:=v_pet;
-     v_old:=coalesce(v_payload->'classPetFeedings'->v_pet,'{}'::jsonb);
-     v_n:=10;
    else
      v_name:='老師';v_old:=coalesce(v_payload->'roomTeacherFeed','{}'::jsonb);v_n:=3;
    end if;
@@ -133,27 +160,16 @@ begin
    if p_target_type='student' then
      v_payload:=jsonb_set(v_payload,'{roomFeeding}',coalesce(v_payload->'roomFeeding','{}'::jsonb),true);
      v_payload:=jsonb_set(v_payload,array['roomFeeding',p_target_id],v_record,true);
-   elsif p_target_type='pet' then
-     v_payload:=jsonb_set(v_payload,'{classPetFeedings}',coalesce(v_payload->'classPetFeedings','{}'::jsonb),true);
-     v_payload:=jsonb_set(v_payload,array['classPetFeedings',v_pet],v_record,true);
-     v_payload:=jsonb_set(v_payload,'{classPetProgress}',coalesce(v_payload->'classPetProgress','{}'::jsonb),true);
-     v_progress:=coalesce(v_payload->'classPetProgress'->v_pet,'{}'::jsonb);
-     v_oldpoints:=least(99,greatest(0,coalesce((v_progress->>'points')::int,0)))+1;
-     v_payload:=jsonb_set(v_payload,array['classPetProgress',v_pet],
-       jsonb_build_object('points',case when v_oldpoints>=100 then 0 else v_oldpoints end,
-       'cycles',coalesce((v_progress->>'cycles')::int,0)+case when v_oldpoints>=100 then 1 else 0 end),true);
    else
      v_payload:=jsonb_set(v_payload,'{roomTeacherFeed}',v_record,true);
    end if;
    v_id:=gen_random_uuid()::text;
-   if v_ticket then
-     v_points:=v_points||jsonb_build_array(jsonb_build_object('id',v_id,'sid',p_feeder,'date',(now() at time zone 'Asia/Taipei')::date,
+   v_points:=v_points||jsonb_build_array(jsonb_build_object('id',v_id,'sid',p_feeder,'date',(now() at time zone 'Asia/Taipei')::date,
      'delta',0,'kind','feeding-ticket-used','reason','餵食券使用','target',v_name));
-     v_payload:=jsonb_set(v_payload,'{points}',v_points,true);
-   end if;
+   v_payload:=jsonb_set(v_payload,'{points}',v_points,true);
    v_log:=v_log||jsonb_build_array(jsonb_build_object('kind',p_target_type,'name',v_name,'sid',case when p_target_type='student' then p_target_id else null end,
-     'pet',case when p_target_type='pet' then v_pet else null end,'food',p_food,'count',v_count,
-     'at',v_now,'feederSid',p_feeder,'feederName',v_feedername,'ticketUsed',v_ticket,'ledgerId',v_id));
+     'food',p_food,'count',v_count,
+     'at',v_now,'feederSid',p_feeder,'feederName',v_feedername,'ticketUsed',true,'ledgerId',v_id));
    if jsonb_array_length(v_log)>150 then
      select coalesce(jsonb_agg(x order by n),'[]'::jsonb) into v_log from
        (select x,n from jsonb_array_elements(v_log) with ordinality t(x,n) order by n desc limit 150) recent;
@@ -168,3 +184,83 @@ begin
 end $$;
 revoke all on function public.fundesk_student_room_action(text,text,text,text,text,text,text,text) from public;
 grant execute on function public.fundesk_student_room_action(text,text,text,text,text,text,text,text) to anon, authenticated;
+
+create or replace function public.fundesk_student_room_pet_care(
+ p_token text,p_pet text,p_action text,p_student text default null,p_care_type text default null,
+ p_item text default null,p_name text default null,p_passcode text default null)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+ v_link public.fundesk_student_room_links%rowtype; v_payload jsonb; v_shared jsonb;
+ v_pet text; v_state jsonb; v_points jsonb; v_teacher boolean; v_balance int;
+ v_now bigint; v_stat int; v_gain int;
+begin
+ if p_token is null or p_token !~ '^[0-9a-f]{64}$' then raise exception '班級連結無效'; end if;
+ select * into v_link from public.fundesk_student_room_links where token_hash=md5(p_token);
+ if not found then raise exception '學生端尚未啟用'; end if;
+ select payload into v_payload from public.fundesk_teacher_data
+  where user_id=v_link.owner_id and class_code=v_link.class_code for update;
+ if v_payload is null then raise exception '班級資料不存在'; end if;
+ select payload into v_shared from public.fundesk_teacher_data
+  where user_id=v_link.owner_id and class_code='shared';
+ v_pet:=public.fundesk_student_room_pet_id(v_payload,v_shared,v_link.class_code);
+ if p_pet is distinct from v_pet then raise exception '班寵已切換，請重新選擇'; end if;
+
+ v_teacher:=p_passcode is not null;
+ v_points:=coalesce(v_payload->'points','[]'::jsonb);
+ if v_teacher then
+  if p_passcode is distinct from coalesce(v_shared->>'teacherFeedingPassword','13579')
+    then raise exception '動態教室密碼錯誤'; end if;
+ else
+  if not exists(select 1 from jsonb_array_elements(coalesce(v_payload->'students','[]'::jsonb)) e where e->>'id'=p_student)
+    then raise exception '請先啟用班寵照護券'; end if;
+  select count(*) filter(where e->>'kind'='redemption' and e->>'rewardId'='pet-care-ticket') -
+    count(*) filter(where e->>'kind'='pet-care-ticket-used') into v_balance
+   from jsonb_array_elements(v_points) e where e->>'sid'=p_student and coalesce((e->>'cancelled')::boolean,false)=false;
+  if v_balance<1 then raise exception '班寵照護券不足'; end if;
+ end if;
+
+ v_now:=(extract(epoch from clock_timestamp())*1000)::bigint;
+ v_state:=public.fundesk_student_room_pet_state(v_payload->'classPetCare'->v_pet,v_now);
+ if v_state->>'name'='' then
+  v_state:=jsonb_set(v_state,'{name}',to_jsonb(case v_pet
+   when 'dino' then '小恐龍' when 'bear' then '小熊' when 'panda' then '小貓' when 'cat' then '小兔' when 'rabbit' then '熊貓'
+   when '501' then '企鵝' when '502' then '兔兔' when '503' then '松鼠' when '504' then '小鳥'
+   when '505' then '貓貓' when '506' then '小狗' when '507' then '大象' else '班寵' end));
+ end if;
+ if p_action='warm' and (v_state->>'warmth')::int<3 then
+  v_state:=v_state||jsonb_build_object('warmth',(v_state->>'warmth')::int+1,'updated',v_now);
+ elsif p_action='rename' and v_teacher and p_name is not null and char_length(btrim(p_name)) between 1 and 12 then
+  if v_state->>'name'=btrim(p_name) then return jsonb_build_object('ok',true,'improved',false); end if;
+  v_state:=jsonb_set(v_state,'{name}',to_jsonb(btrim(p_name)));
+ elsif p_action='care' and (v_state->>'warmth')::int>=3 then
+  v_gain:=case p_care_type when 'food' then 28 when 'joy' then 29 when 'clean' then 30 when 'energy' then 29 end;
+  if v_gain is null or p_item is null or not (
+    (p_care_type='food' and p_item in ('apple','banana','strawberry','grapes','cookie','donut','juice','milk','bamboo','fish','bone','pinecone','carrot'))
+    or (p_care_type='joy' and p_item in ('ball','kite'))
+    or (p_care_type='clean' and p_item in ('sponge','shower'))
+    or (p_care_type='energy' and p_item='bed')
+  ) then raise exception '此照護用品無法使用'; end if;
+  v_stat:=(v_state->'stats'->>p_care_type)::int;
+  if v_stat>=100 then return jsonb_build_object('ok',true,'improved',false); end if;
+  v_state:=jsonb_set(v_state,array['stats',p_care_type],to_jsonb(least(100,v_stat+v_gain)));
+  v_state:=jsonb_set(v_state,'{xp}',to_jsonb(least(14,(v_state->>'xp')::int+1)));
+ else
+  raise exception '班寵狀態已更新，請重新選擇';
+ end if;
+
+ if not v_teacher then
+  v_points:=v_points||jsonb_build_array(jsonb_build_object(
+   'id',gen_random_uuid()::text,'sid',p_student,'date',(now() at time zone 'Asia/Taipei')::date,
+   'delta',0,'kind','pet-care-ticket-used','petId',v_pet,'reason','使用班寵照護券'));
+  v_payload:=jsonb_set(v_payload,'{points}',v_points,true);
+ end if;
+ v_payload:=jsonb_set(v_payload,'{classPetCare}',coalesce(v_payload->'classPetCare','{}'::jsonb),true);
+ v_payload:=jsonb_set(v_payload,array['classPetCare',v_pet],v_state,true);
+ update public.fundesk_teacher_data set payload=v_payload,revision=coalesce(revision,0)+1
+  where user_id=v_link.owner_id and class_code=v_link.class_code;
+ return jsonb_build_object('ok',true,'improved',true);
+end $$;
+revoke all on function public.fundesk_student_room_pet_care(text,text,text,text,text,text,text,text) from public;
+grant execute on function public.fundesk_student_room_pet_care(text,text,text,text,text,text,text,text) to anon, authenticated;
+
+commit;

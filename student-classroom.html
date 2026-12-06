@@ -100,6 +100,15 @@
 .stage.scene-park{background:#eaf6dc url('./backgrounds/park-faded.png') center/cover no-repeat}
 .stage.scene-mountain{background:#e8f1e5 url('./backgrounds/mountain-faded.png') center/cover no-repeat}
 .stage.scene-beach{background:#fff3df url('./backgrounds/beach-faded.png') center/cover no-repeat}
+[hidden]{display:none!important}
+.walker.pet{position:absolute}
+.walker.pet img{object-fit:contain}
+.walker.pet .petNeeds{position:absolute;top:0;right:0;z-index:2;max-width:13em;padding:2px 4px;border:1px solid #dcad8d;border-radius:7px;background:#fff4dc;color:#793b2d;font-size:10px;line-height:1.2;pointer-events:none}
+#studentPetDialog{width:min(1000px,calc(100% - 12px));height:min(690px,calc(100dvh - 12px));max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid #b4ccb8;border-radius:13px;background:#f7faeb}
+#studentPetDialog[open]{display:flex;flex-direction:column}
+#studentPetDialog::backdrop{background:#162921a0}
+#studentPetDialog header{display:flex;justify-content:space-between;align-items:center;padding:2px 8px}
+#studentPetFrame{display:block;width:100%;flex:1;min-height:0;border:0}
 </style><style id="fdRoundRoomAvatars">.walker.student img,.walker.teacher img,.walker.pet img,.walker.student .fallback,.walker.teacher .fallback,.walker.pet .fallback{border-radius:50%!important;clip-path:circle(50% at 50% 50%);object-fit:contain!important;aspect-ratio:1/1}</style></head><body>
 <div id="app">
 <header class="top"><div class="topHeading"><h1>🏫 FunDesk 學生端動態教室</h1><strong id="classTitle">讀取班級中…</strong><span class="sub" id="classCount"></span><div class="topControls"><div class="petChoice"><span>🐾 班寵</span><strong id="petFixedLabel" aria-live="polite">由老師設定</strong></div><label>背景<select id="sceneSelect"><option value="classroom">教室</option><option value="playground">操場</option><option value="activity">活動中心</option><option value="space">🚀 太空</option><option value="amusement">🎡 遊樂園</option><option value="park">🌳 公園</option><option value="mountain">⛰️ 山上風景區</option><option value="beach">🏖️ 海邊</option></select></label><label>速度<select id="speed"><option value="slow">慢</option><option value="medium" selected>中</option><option value="fast">快</option></select></label><button class="btn" type="button" id="pause">⏸ 暫停</button><span class="status" id="status">請點學生名片使用餵食券，或點老師頭像輸入動態教室密碼。</span></div><span id="sync" class="sub">準備連線</span><button class="btn" id="reload" type="button">↻ 同步</button><button class="btn primary" id="fullscreen" type="button">⛶ 全螢幕</button></div></header>
@@ -107,6 +116,10 @@
 </div>
 <div class="loginCurtain" id="login" hidden><form class="loginBox" id="loginForm"><h2>🏫 動態教室登入</h2><p class="hint">請使用 FunDesk 教師帳號。此頁面只顯示指定班級的動態教室，不開啟主程式。</p><label>教師電子郵件<input type="email" id="email" autocomplete="username" required></label><label>教師密碼<input type="password" id="password" autocomplete="current-password" required></label><button class="btn primary" type="submit">登入並開啟動態教室</button><p id="loginError" class="hint" role="alert"></p></form></div>
 <div class="modalBack" id="modal" hidden><div class="modal"><div class="modalHead"><h2 id="modalTitle">學生名片</h2><button class="btn" type="button" id="modalClose">✕ 關閉</button></div><div id="modalContent"></div></div></div>
+<dialog id="studentPetDialog" aria-labelledby="studentPetTitle">
+ <header><strong id="studentPetTitle">班寵小屋</strong><button id="studentPetClose" class="btn" type="button" autofocus>關閉</button></header>
+ <iframe id="studentPetFrame" title="FunDesk 班寵小屋"></iframe>
+</dialog>
 <script>
 (function(){"use strict";
 const API="https://ayvwsexnxvjjcrbtyoof.supabase.co",KEY="sb_publishable_Z2rS84mJC4BK-h4oLsNNjw_CdQz240L";
@@ -120,7 +133,7 @@ const esc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const avatarPath=id=> "./avatars/"+(zodiacAvatarFiles[id]||id+".svg");
 const petPath=id=>"./class-pets/"+id+".svg";
 const st=()=>data||{}, today=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
-let data=null,movers=[],frame=0,last=0,paused=false,speed=42,actor=null,foodId=null,choice=null,busy=false;
+let data=null,movers=[],frame=0,last=0,paused=false,speed=42,actor=null,foodId=null,choice=null,busy=false,reading=false,readGeneration=0,petAuth=null,petTrigger=null,rosterStamp="";
 const setStatus=message=>{$("status").textContent=message},setSync=(message,error)=>{$("sync").textContent=message;$("sync").classList.toggle("error",!!error)};
 async function rpc(name,body){
  const response=await fetch(API+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
@@ -128,20 +141,35 @@ async function rpc(name,body){
  if(!response.ok)throw Error(value&&value.message||"學生端資料庫功能尚未啟用，請通知科任老師設定。");
  return value;
 }
-async function load(){
- setSync("⏳ 載入資料");
+async function load(quiet=false){
+ const generation=++readGeneration;
+ if(!quiet)setSync("⏳ 載入資料");
  const result=await rpc("fundesk_student_room_read",{p_token:token});
+ if(generation!==readGeneration)return;
  if(!result||result.error)throw Error(result&&result.error||"目前無法讀取學生動態教室");
+ const sceneChanged=!data||data.roomScene!==result.roomScene;
  data=result;
  $("classTitle").textContent=result.class_name||result.class_code||"班級";
  const abs=new Set((data.attendance||[]).filter(x=>x.date===today()&&x.status==="缺席").map(x=>String(x.sid)));
- $("classCount").textContent="出席 "+(data.students||[]).filter(x=>!abs.has(String(x.id))).length+" 人";
+ const present=(data.students||[]).filter(x=>!abs.has(String(x.id)));
+ $("classCount").textContent="出席 "+present.length+" 人";
  $("board").textContent=$("classTitle").textContent+" · 動態教室";
- const activePet=ROOM_PETS.find(p=>p.id===data.classPetType);
- $("petFixedLabel").textContent=activePet?activePet.emoji+" "+activePet.name:"尚未指定班寵";
- $("sceneSelect").value=["classroom","playground","activity","space","amusement","park","mountain","beach"].includes(data.roomScene)?data.roomScene:"classroom";
- $("stage").className="stage scene-"+$("sceneSelect").value;
- renderWalkers();setSync("✅ 學生端已連線");
+ const activePet=getPet();
+ $("petFixedLabel").textContent=activePet?activePet.emoji+" "+(petModel()?.state.name||activePet.name):"尚未指定班寵";
+ if(sceneChanged){
+  $("sceneSelect").value=["classroom","playground","activity","space","amusement","park","mountain","beach"].includes(data.roomScene)?data.roomScene:"classroom";
+  $("stage").className="stage scene-"+$("sceneSelect").value;
+ }
+ const nextStamp=JSON.stringify([activePet?.id,present]);
+ if(rosterStamp!==nextStamp){rosterStamp=nextStamp;renderWalkers()}
+ else refreshStudentPet();
+ setSync("✅ 學生端已連線");
+}
+async function poll(){
+ if(reading||busy||document.hidden)return;
+ reading=true;
+ try{await load(true)}catch{setSync("⚠️ 暫無法同步",true)}
+ finally{reading=false}
 }
 async function action(kind,args){
  if(busy)return false;busy=true;setSync("⏳ 儲存中");
@@ -157,18 +185,100 @@ function tickets(sid){const pts=data&&data.points||[],logs=data&&data.roomFeedin
  const legacy=logs.filter(p=>p.ticketUsed&&String(p.feederSid)===String(sid)&&!p.ledgerId).length;
  return Math.max(0,bought-used-legacy);
 }
-// 學生端班寵只能顯示教師端指定種類；學生不可切換或預覽其他班寵。
-function getPet(){return ROOM_PETS.find(p=>p.id===(data&&data.classPetType))}
-// 每餵一次成長：學生/老師 3 次 2 倍，班寵 10 次 2 倍；冷卻期間漸縮。
+function getPet(){return ROOM_PETS.find(p=>p.id===(st().petCare?.id||st().classPetType))}
+function petTickets(sid){
+ let count=0;
+ for(const entry of st().points||[]){
+  if(entry.cancelled||String(entry.sid)!==String(sid))continue;
+  if(entry.kind==="redemption"&&entry.rewardId==="pet-care-ticket")count++;
+  if(entry.kind==="pet-care-ticket-used")count--;
+ }
+ return Math.max(0,count);
+}
+const petRates={food:3,joy:2,clean:2,energy:2};
+const petLabels={food:"食物",joy:"陪玩",clean:"清潔",energy:"休息"};
+function petModel(){
+ const pet=getPet(),saved=st().petCare?.state;
+ if(!pet||!saved)return null;
+ const state={...saved,name:saved.name||pet.name,stats:{...saved.stats}};
+ if(state.warmth>=3){
+  const minutes=Math.min(5,Math.floor(Math.max(0,Date.now()-state.updated)/60000));
+  for(const key of Object.keys(petRates))state.stats[key]=Math.max(12,state.stats[key]-minutes*petRates[key]);
+ }
+ const needs=state.warmth>=3?Object.keys(petLabels).filter(key=>state.stats[key]<55).map(key=>petLabels[key]):[];
+ const usable=petAuth?.kind==="teacher"?"teacher":petAuth?.kind==="ticket"&&petTickets(petAuth.sid)>0?"ticket":"view";
+ return {classCode:st().class_code,className:st().class_name||st().class_code,
+  pet:{...pet,code:pet.id,src:petPath(pet.id)},state,needs,usable,blocked:busy};
+}
+function settledPetModel(){
+ const current=petModel();
+ return current?{...current,blocked:false}:null;
+}
+async function performPetCare({classCode,petCode,action,careType,itemId,name}){
+ const model=petModel();
+ if(!model||busy||model.usable==="view"||model.classCode!==classCode||model.pet.code!==petCode)
+  return {ok:false,model,message:"請確認班寵狀態，並啟用照護券或由老師解鎖。"};
+ busy=true;
+ ++readGeneration;
+ try{
+  const result=await rpc("fundesk_student_room_pet_care",{
+   p_token:token,p_pet:petCode,p_action:action,p_student:petAuth?.sid||null,p_care_type:careType||null,
+   p_item:itemId||null,p_name:name||null,p_passcode:petAuth?.passcode||null});
+  if(result?.improved&&petAuth?.kind==="ticket")petAuth=null;
+  await load(true);
+  return {...result,model:settledPetModel()};
+ }catch(e){
+  return {ok:false,model:settledPetModel(),message:e.message};
+ }finally{busy=false}
+}
+const dialog=$("studentPetDialog"),petFrame=$("studentPetFrame");
+$("app").appendChild(dialog);
+window.fundeskClassPetConnect=caller=>caller===petFrame.contentWindow&&dialog.open?{
+ read:petModel,act:performPetCare,foods:ROOM_FOODS.map(({id,name,emoji})=>({id,label:name,icon:emoji})),
+ unavailableMessage:"學生端班寵同步尚未啟用。請通知老師更新 FunDesk 的學生端資料庫設定。"
+}:null;
+$("studentPetClose").onclick=()=>dialog.close();
+dialog.addEventListener("close",()=>{
+ if(dialog.open)return;
+ petFrame.removeAttribute("src");
+ if(petTrigger?.isConnected)petTrigger.focus();
+ petTrigger=null;
+});
+function openPet(){
+ if(dialog.open)return;
+ petTrigger=movers.find(m=>m.type==="pet")?.el;
+ dialog.showModal();
+ petFrame.src="./fundesk-class-pet.html?v=20261206-student-pet";
+}
+function refreshStudentPet(){
+ const mover=movers.find(m=>m.type==="pet");
+ if(!mover)return;
+ const state=petModel(),pet=getPet();
+ if(!pet)return;
+ const egg=Boolean(state&&state.state.warmth<3);
+ const needs=state?.needs.join("／")||"";
+ mover.badge.textContent=needs;mover.badge.hidden=!needs;
+ mover.egg.hidden=!egg;mover.picture.hidden=egg||mover.fallbackActive;
+ mover.fallback.hidden=egg||!mover.fallbackActive;
+ const requested=needs?"./class-pets/"+encodeURIComponent(pet.id)+"-cry.webp":petPath(pet.id);
+ if(mover.requested!==requested){
+  mover.requested=requested;
+  mover.fallbackActive=false;
+  mover.picture.hidden=egg;
+  mover.fallback.hidden=true;
+  mover.picture.src=requested;
+ }
+ mover.label.textContent=state?.state.name||pet.name;
+ mover.el.setAttribute("aria-label","開啟"+mover.label.textContent+"的班寵小屋"+(needs?"，需要"+needs:""));
+}
 function feedGrowth(type,id,now=Date.now()){
- const raw=type==="student"?st().roomFeeding?.[String(id)]:type==="teacher"?st().roomTeacherFeed:type==="pet"?st().classPetFeedings?.[String(id)]:null;
- const state=raw||{},until=Math.max(0,Number(state.until)||0);
- const limit=type==="pet"?10:3;
- const count=Math.min(limit,Math.max(0,Number(state.count)||0));
- return until>now?1+Math.min(1,(until-now)/3600000):1+count/limit;
+ const raw=type==="student"?st().roomFeeding?.[String(id)]:st().roomTeacherFeed;
+ const state=raw||{},until=Math.max(0,Number(state.until)||0),count=Math.min(3,Math.max(0,Number(state.count)||0));
+ return until>now?1+Math.min(1,(until-now)/3600000):1+count/3;
 }
 function refreshFeedingGrowth(now=Date.now()){
- for(const m of movers)m.el.style.setProperty("--feed-growth",feedGrowth(m.type,m.id,now).toFixed(3));
+ for(const m of movers)if(m.type!=="pet")m.el.style.setProperty("--feed-growth",feedGrowth(m.type,m.id,now).toFixed(3));
+ refreshStudentPet();
 }
 function moveBounds(el){return {x:Math.max(0,$("stage").clientWidth-el.offsetWidth-5),y:Math.max(0,$("stage").clientHeight-el.offsetHeight-5)}}
 function makeMover(id,name,img,type,icon){
@@ -201,9 +311,19 @@ function renderWalkers(){
  ppl.forEach(p=>{const n=Number(p.no);const def=n>=1&&n<=14?"./avatars/default-boy.svg":n>=15&&n<=28?"./avatars/default-girl.svg":"./avatars/girl-1.svg";movers.push(makeMover(p.id,p.no+" "+p.name,p.avatar?avatarPath(p.avatar):def,"student","🙂"));});
  movers.push(makeMover("__teacher__","👩‍🏫 老師","./fundesk-rps-teacher.webp","teacher","👩‍🏫"));
  if(pet){
-  const w=makeMover(pet.id,pet.emoji+" "+pet.name,petPath(pet.id),"pet",pet.emoji);
-  const prog=Math.max(0,Math.min(99,Number(st().classPetProgress&&st().classPetProgress[pet.id]&&st().classPetProgress[pet.id].points)||0));
-  const bar=document.createElement("div");bar.className="meter";bar.innerHTML='<span><i style="width:'+prog+'%"></i></span>'+prog+'/100';w.el.insertBefore(bar,w.el.firstChild);movers.push(w);
+  const el=document.createElement("button");el.type="button";el.className="walker pet";
+  el.setAttribute("aria-haspopup","dialog");el.setAttribute("aria-controls","studentPetDialog");
+  const picture=document.createElement("img");picture.alt="";
+  const span=(className,text)=>{const node=document.createElement("span");node.className=className;node.textContent=text;return node};
+  const badge=span("petNeeds",""),egg=span("fallback","🥚"),fallback=span("fallback",pet.emoji),label=span("name",pet.name);
+  const mover={id:pet.id,type:"pet",el,picture,badge,egg,fallback,label,x:0,y:0,vx:.6,vy:.8,fallbackActive:false};
+  picture.onerror=()=>{
+   const normal=petPath(pet.id);
+   if(picture.getAttribute("src")!==normal){picture.src=normal;return}
+   mover.fallbackActive=true;picture.hidden=true;fallback.hidden=!egg.hidden;
+  };
+  el.append(picture,egg,fallback,badge,label);
+  el.onclick=openPet;movers.push(mover);
  }
  movers.forEach((m,i)=>{root.appendChild(m.el);const bounds=moveBounds(m.el);m.x=(i%cols)/Math.max(1,cols-1)*bounds.x;m.y=Math.floor(i/cols)/Math.max(1,rows-1)*bounds.y;m.el.style.transform="translate("+Math.round(m.x)+"px,"+Math.round(m.y)+"px)"});
  refreshFeedingGrowth();showFeedConfirm();last=0;frame=requestAnimationFrame(tick);
@@ -235,21 +355,36 @@ function personalHistory(type,id){
  const receivedItems=entries.filter(received).slice(-40).reverse(),givenItems=entries.filter(given).slice(-40).reverse();
  return '<section class="personalHistory"><h3>📋 餵食紀錄</h3><div class="historyColumns"><div><h4>🍽️ '+(type==="pet"?"誰餵過我":"誰餵食自己")+'</h4><div class="historyScroll">'+(receivedItems.map(e=>row(e,false)).join("")||'<div class="empty">沒有被餵食紀錄</div>')+'</div></div><div><h4>🎁 我餵過誰</h4><div class="historyScroll">'+(givenItems.map(e=>row(e,true)).join("")||'<div class="empty">'+(type==="pet"?"班寵沒有餵別人的紀錄":"沒有餵食他人的紀錄")+'</div>')+'</div></div></div></section>';
 }
-function openSpecialCard(type){
- const pet=getPet();if(type==="pet"&&!pet)return;
- openModal(type==="teacher"?"👩‍🏫 老師":pet.emoji+" "+pet.name,personalHistory(type,type==="pet"?pet.id:"__teacher__")+(type==="teacher"?'<section><button id="teacherFeedFromCard" class="btn primary">🔐 老師餵食（輸入動態教室密碼）</button></section>':""));
- if(type==="teacher")$("teacherFeedFromCard").onclick=async()=>{await activateTeacher();if(actor&&actor.type==="teacher")closeModal()};
+function openTeacherCard(){
+ openModal("👩‍🏫 老師",personalHistory("teacher","__teacher__")+
+  '<section><button id="teacherPetUnlock" class="btn primary">🔐 輸入動態教室密碼</button>'+
+  (foodId&&actor?'<button id="studentFeedTeacher" class="btn">用餵食券餵老師</button>':'')+'</section>');
+ const feedButton=$("studentFeedTeacher");
+ if(feedButton)feedButton.onclick=()=>{choice={type:"teacher",id:"__teacher__"};closeModal();showFeedConfirm()};
+ $("teacherPetUnlock").onclick=async()=>{
+  if(!petModel()){setStatus("學生端班寵同步尚未啟用。");return}
+  const key=await askFeedPassword("🔐 解鎖班寵照護");if(key===null)return;
+  try{await rpc("fundesk_student_room_action",{p_token:token,p_action:"check_password",p_passcode:key})}
+  catch(e){setStatus(e.message);return}
+  petAuth={kind:"teacher",passcode:key};closeModal();setStatus("已解鎖老師照護。請點班寵開啟小屋。");
+ };
 }
 function openModal(title,body){$("modalTitle").textContent=title;$("modalContent").innerHTML=body;$("modal").hidden=false}
 function closeModal(){$("modal").hidden=true}
 function onPerson(type,id){
- if(busy)return; if(foodId&&actor){choice={type,id};showFeedConfirm();return}
- if(type==="teacher"||type==="pet"){openSpecialCard(type);return}
+ if(busy)return;
+ if(type==="teacher"){openTeacherCard();return}
+ if(foodId&&actor){choice={type,id};showFeedConfirm();return}
  openStudent(id);
 }
 function openStudent(id){
  const p=st().students.find(x=>String(x.id)===String(id));if(!p)return;
  openModal(p.no+" 號 · "+p.name,'<section><h3>🎟️ 我的餵食券</h3><p>剩餘 <strong>'+tickets(id)+'</strong> 張</p><button class="btn primary" id="useTicket" '+(tickets(id)<1?"disabled":"")+'>🎟️ 使用一張餵食券</button><p class="hint">餵食成功才扣券，每張可餵一次。</p></section><section><button class="btn" id="unlockAvatar">🔒 更換頭像（動態教室密碼）</button><div id="avatarChoices" hidden class="options"></div></section>'+personalHistory("student",id));
+ const care=document.createElement("section");
+ care.innerHTML='<h3>🎟️ 班寵照護券</h3><p>剩餘 '+petTickets(id)+' 張</p><button class="btn primary" type="button" id="studentCareTicket">使用一張班寵照護券</button>';
+ $("modalContent").prepend(care);
+ const careButton=$("studentCareTicket");careButton.disabled=!petModel()||petTickets(id)<1;
+ careButton.onclick=()=>{if(!petModel()||petTickets(id)<1)return;petAuth={kind:"ticket",sid:String(id)};closeModal();setStatus("已啟用班寵照護券。請點班寵開啟小屋。")};
  $("useTicket").onclick=()=>{if(tickets(id)<1)return;actor={type:"student",sid:String(id),name:p.name};foodId=null;choice=null;showFeedConfirm();renderFoods();closeModal();setStatus("🎟️ 已選 "+p.name+" 的餵食券，請選食物及餵食對象。")};
  $("unlockAvatar").onclick=async()=>{const area=$("avatarChoices");if(!area.hidden){area.hidden=true;return}
  const key=await askFeedPassword("🔐 更換頭像");if(key===null)return;
@@ -259,7 +394,7 @@ function openStudent(id){
  $("clearAvatar").onclick=async()=>{if(await action("avatar",{p_feeder:String(id),p_avatar:null,p_passcode:key})){closeModal();setStatus("已清除學生頭像")}};
  };
 }
-function askFeedPassword(title="🔐 老師餵食"){
+function askFeedPassword(title="🔐 動態教室密碼"){
  return new Promise(resolve=>{
   const dialog=document.createElement("dialog");dialog.className="feedPasswordDialog";
   dialog.innerHTML='<form><h2>'+esc(title)+'</h2><label>動態教室密碼<input type="password" inputmode="numeric" autocomplete="off" required autofocus></label><div class="feedPasswordActions"><button type="button" class="btn" data-cancel>取消</button><button type="submit" class="btn primary">確認</button></div></form>';
@@ -270,11 +405,6 @@ function askFeedPassword(title="🔐 老師餵食"){
   dialog.addEventListener("close",()=>{dialog.remove();resolve(value)},{once:true});
   dialog.showModal();dialog.querySelector("input").focus();
  });
-}
-async function activateTeacher(){
- const key=await askFeedPassword();if(key===null)return;
- try{await rpc("fundesk_student_room_action",{p_token:token,p_action:"check_password",p_passcode:key});}catch(e){setStatus("動態教室密碼錯誤");return}
- actor={type:"teacher",sid:"__teacher__",name:"老師",passcode:key};foodId=null;choice=null;showFeedConfirm();renderFoods();setStatus("👩‍🏫 已選老師餵食，請選食物與餵食對象；成功時驗證密碼。");
 }
 function showFeedConfirm(){
  const stage=$("stage");let box=$("feedTargetConfirm");
@@ -295,15 +425,13 @@ function positionFeedConfirm(){
 }
 function renderFoods(){
  $("foodShelf").innerHTML='<div class="foodShelfTitle">🍽️ 餵食小站</div>'+ROOM_FOODS.map(x=>'<button type="button" class="food '+(foodId===x.id?"sel":"")+'" data-food="'+x.id+'"><span class="emoji">'+x.emoji+'</span>'+esc(x.name)+'</button>').join("");
- $("foodShelf").querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>{if(!actor){setStatus("請先點學生使用餵食券，或點老師輸入密碼。");return}foodId=b.dataset.food;choice=null;showFeedConfirm();renderFoods();setStatus("已選 "+ROOM_FOODS.find(f=>f.id===foodId).name+"，請點選想餵的對象。")});
+ $("foodShelf").querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>{if(!actor){setStatus("請先點學生使用餵食券。");return}foodId=b.dataset.food;choice=null;showFeedConfirm();renderFoods();setStatus("已選 "+ROOM_FOODS.find(f=>f.id===foodId).name+"，請點選想餵的對象。")});
 }
 async function feed(){
  if(!actor||!foodId||!choice){setStatus("請先選餵食者與食物。");return}
  const a=actor,t=choice,food=ROOM_FOODS.find(x=>x.id===foodId);if(!food)return;
- if(a.type==="teacher"&&t.type==="teacher"){setStatus("老師不可餵自己");return}
- if(t.type==="pet"&&String(t.id)!==String(st().classPetType)){setStatus("此班寵僅供預覽。要餵食，請老師先在主程式選擇相同班寵。");return}
  if(busy)return;
- const done=await action("feed",{p_feeder:a.sid,p_target_type:t.type,p_target_id:String(t.id),p_food:food.id,p_passcode:a.type==="teacher"?a.passcode:null});
+ const done=await action("feed",{p_feeder:a.sid,p_target_type:t.type,p_target_id:String(t.id),p_food:food.id});
  if(done){actor=null;foodId=null;choice=null;showFeedConfirm();renderFoods();setStatus("🍽️ 餵食成功，已同步餵食紀錄與餵食券。")}
 }
 $("modalClose").onclick=closeModal;$("modal").onclick=e=>{if(e.target===$("modal"))closeModal()};
@@ -315,6 +443,8 @@ $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"⛶ 退出全螢幕":"⛶ 全螢幕"});
 window.addEventListener("resize",()=>{if(data)renderWalkers()});
 renderFoods();
+setInterval(poll,8000);
+window.addEventListener("focus",poll);
 load().then(()=>{$("login").hidden=true}).catch(err=>{$("login").hidden=false;$("loginForm").innerHTML='<h2>⚠️ 無法載入學生端動態教室</h2><p>'+esc(err.message)+'</p><p class="hint">請通知科任老師在 Supabase SQL Editor 執行 student-classroom-setup.sql，並在 FunDesk 聯絡簿啟用學生動態教室。</p><button class="btn" type="button" onclick="location.reload()">重新整理</button>'});
 })();
 </script></body></html>
