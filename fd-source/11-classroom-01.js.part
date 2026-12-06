@@ -1,6 +1,6 @@
 function renderClassroom(){
  return `<section class="movingRoomPanel"><div class="movingRoomToolbar"><strong>🏫 ${esc(classDisplay(cl))} · 動態教室</strong><span id="roomFullscreenLinkHint" class="roomFullscreenLinkHint" hidden>已開啟指定班級，請點「⛶ 全螢幕」進入滿版。</span></div>
- <div class="roomPetPicker"><span class="roomCount" id="roomCount"></span><label class="roomSpeedLabel" for="roomSpeedSelect">移動速度 <select id="roomSpeedSelect" aria-label="學生移動速度"><option value="slow">慢</option><option value="medium">中</option><option value="fast">快</option></select></label><button class="btn small outline" id="roomShuffle">🎲 重新分散</button><button class="btn small outline" id="roomMotionToggle">⏸ 暫停移動</button><button class="btn small outline" id="roomFullscreenToggle">⛶ 全螢幕</button><label for="roomPetPickerButton">🐾 班級寵物</label><button type="button" id="roomPetPickerButton" class="roomPetPickerButton" aria-haspopup="listbox" aria-expanded="false"><span id="roomPetPickerPreview" class="roomPetPickerPreview">🐾</span><span id="roomPetPickerName">使用原班吉祥物</span><span aria-hidden="true">▾</span></button><select id="roomPetSelect" class="roomPetNativeSelect" aria-label="班級寵物"><option value="">使用原班吉祥物</option>${ROOM_PETS.map(p=>`<option value="${p.id}" ${db.classes[cl]?.classPetType===p.id?'selected':''}>${p.emoji} ${p.name}</option>`).join('')}</select><span class="roomPetPickerTip">點場景中的班寵開啟小屋</span><div class="roomPetFeedTopInfo"><p class="roomFoodRule">每人最多餵 3 次<br>吃飽後休息 1 小時</p><div class="roomFeedStatus" id="roomFeedStatus" role="status" aria-live="polite">先開啟學生名片並啟用餵食券，再選食物。</div></div><label class="roomSceneLabel" for="roomSceneSelect">🖼️ 活動背景</label><select class="roomSceneSelect" id="roomSceneSelect"><option value="classroom">教室</option><option value="playground">操場</option><option value="activity">活動中心</option><option value="space">🚀 太空</option><option value="amusement">🎡 遊樂園</option><option value="park">🌳 公園</option><option value="mountain">⛰️ 山上風景區</option><option value="beach">🏖️ 海邊</option></select></div><div class="roomPlayArea"><div class="movingRoomStage" id="movingClassroom" aria-label="點班寵開啟小屋，點學生查看名片"><div class="movingRoomWall"></div><div class="movingRoomWindow"></div><div class="movingRoomBoard">${esc(classDisplay(cl))} · 動態教室 ♡ 🐾</div><div class="movingRoomClock"></div><div class="movingRoomFloor"></div><div class="movingRoomDesk d1"></div><div class="movingRoomDesk d2"></div><div class="movingRoomDesk d3"></div><div id="roomWalkers"></div><button type="button" class="roomPet" id="roomPet" hidden aria-haspopup="dialog" aria-controls="fdClassPetDialog" aria-label="開啟班寵小屋"><span class="roomPetNeeds" id="roomPetNeeds" hidden></span><span class="roomPetImage" id="roomPetImage" aria-hidden="true" hidden></span><span class="roomPetEgg" id="roomPetEgg" aria-hidden="true">🥚</span><img class="roomPetCry" id="roomPetCry" alt="" src="./class-pets/care-cry.webp" hidden><span class="roomPetName" id="roomPetName"></span></button></div><aside class="roomFoodShelf" aria-label="餵食工具欄"><strong>🍽️ 餵食小站</strong><span class="roomFoodHint">點食物 → 點學生 → 確認餵食；也可拖曳</span><div class="roomFoodGrid">${ROOM_FOODS.map(f=>`<button type="button" draggable="true" class="roomFood" data-food="${f.id}" title="${f.name}：拖到學生頭像">${f.emoji}<small>${f.name}</small></button>`).join('')}</div><div class="roomFeedConfirm" id="roomFeedConfirm" hidden><div id="roomFeedCandidateName"></div><button type="button" class="btn small" id="roomFeedConfirmButton">✅ 確認餵食</button><button type="button" class="btn small outline" id="roomFeedCancelButton">取消</button></div></aside></div></section>`;
+ <div class="roomPetPicker"><span class="roomCount" id="roomCount"></span><label class="roomSpeedLabel" for="roomSpeedSelect">移動速度 <select id="roomSpeedSelect" aria-label="學生移動速度"><option value="slow">慢</option><option value="medium">中</option><option value="fast">快</option></select></label><button class="btn small outline" id="roomShuffle">🎲 重新分散</button><button class="btn small outline" id="roomMotionToggle">⏸ 暫停移動</button><button class="btn small outline" id="roomFullscreenToggle">⛶ 全螢幕</button><label for="roomPetPickerButton">🐾 班級寵物</label><button type="button" id="roomPetPickerButton" class="roomPetPickerButton" aria-haspopup="listbox" aria-expanded="false"><span id="roomPetPickerPreview" class="roomPetPickerPreview">🐾</span><span id="roomPetPickerName">使用原班吉祥物</span><span aria-hidden="true">▾</span></button><select id="roomPetSelect" class="roomPetNativeSelect" aria-label="班級寵物"><option value="">使用原班吉祥物</option>${ROOM_PETS.map(p=>`<option value="${p.id}" ${db.classes[cl]?.classPetType===p.id?'selected':''}>${p.emoji} ${p.name}</option>`).join('')}</select><span class="roomPetPickerTip">點場景中的班寵開啟小屋</span><div class="roomPetFeedTopInfo"><p class="roomFoodRule">每人最多餵 3 次<br>吃飽後休息 1 小時</p><div class="roomFeedStatus" id="roomFeedStatus" role="status" aria-live="polite">先開啟學生名片並啟用餵食券，再選食物。</div></div><label class="roomSceneLabel" for="roomSceneSelect">🖼️ 活動背景</label><select class="roomSceneSelect" id="roomSceneSelect"><option value="classroom">教室</option><option value="playground">操場</option><option value="activity">活動中心</option><option value="space">🚀 太空</option><option value="amusement">🎡 遊樂園</option><option value="park">🌳 公園</option><option value="mountain">⛰️ 山上風景區</option><option value="beach">🏖️ 海邊</option></select></div><div class="roomPlayArea"><div class="movingRoomStage" id="movingClassroom" aria-label="點班寵開啟小屋，點學生查看名片"><div class="movingRoomWall"></div><div class="movingRoomWindow"></div><div class="movingRoomBoard">${esc(classDisplay(cl))} · 動態教室 ♡ 🐾</div><div class="movingRoomClock"></div><div class="movingRoomFloor"></div><div class="movingRoomDesk d1"></div><div class="movingRoomDesk d2"></div><div class="movingRoomDesk d3"></div><div id="roomWalkers"></div><button type="button" class="roomPet" id="roomPet" hidden aria-haspopup="dialog" aria-controls="fdClassPetDialog" aria-label="開啟班寵小屋"><span class="roomPetNeeds" id="roomPetNeeds" hidden></span><span class="roomPetImage" id="roomPetImage" aria-hidden="true" hidden></span><span class="roomPetEgg" id="roomPetEgg" aria-hidden="true">🥚</span><span class="roomPetName" id="roomPetName"></span></button></div><aside class="roomFoodShelf" aria-label="餵食工具欄"><strong>🍽️ 餵食小站</strong><span class="roomFoodHint">點食物 → 點學生 → 確認餵食；也可拖曳</span><div class="roomFoodGrid">${ROOM_FOODS.map(f=>`<button type="button" draggable="true" class="roomFood" data-food="${f.id}" title="${f.name}：拖到學生頭像">${f.emoji}<small>${f.name}</small></button>`).join('')}</div><div class="roomFeedConfirm" id="roomFeedConfirm" hidden><div id="roomFeedCandidateName"></div><button type="button" class="btn small" id="roomFeedConfirmButton">✅ 確認餵食</button><button type="button" class="btn small outline" id="roomFeedCancelButton">取消</button></div></aside></div></section>`;
 }
 function roomPeople(){
  const date=$('sessionDate')?.value||today();
@@ -154,18 +154,50 @@ function roomTicketUse(code,sid){
  roomRefreshCandidate();roomTicketStatus('🎟️ '+pupil.name+' 已啟用餵食券。請選食物和餵食對象，成功餵食才扣券。');return true;
 }
 function roomPetSelected(code=cl){return ROOM_PETS.find(p=>p.id===db.classes[code]?.classPetType)||null}
+const roomPetPortraitRequests=new WeakMap();
+function roomSetPetPortrait(avatar,pet,crying){
+ const source=crying?'./class-pets/'+encodeURIComponent(pet.code)+'-cry.webp':pet.src;
+ const previous=roomPetPortraitRequests.get(avatar);
+ if(previous&&previous.source===source)return;
+ const request={source,code:pet.code};
+ roomPetPortraitRequests.set(avatar,request);
+ const isCurrent=()=>avatar.isConnected&&roomPetPortraitRequests.get(avatar)===request;
+ if(previous?.code!==pet.code){
+  avatar.style.backgroundImage='none';
+  avatar.textContent=pet.emoji;
+ }
+ const sources=[...new Set([source,pet.src,pet.fallback].filter(Boolean))];
+ function load(index){
+  if(!isCurrent())return;
+  if(index===sources.length){
+   avatar.style.backgroundImage='none';
+   avatar.textContent=pet.emoji;
+   return;
+  }
+  const image=new Image();
+  image.onload=()=>{
+   if(!isCurrent())return;
+   avatar.style.backgroundImage='url('+JSON.stringify(sources[index])+')';
+   avatar.textContent='';
+  };
+  image.onerror=()=>load(index+1);
+  image.src=sources[index];
+ }
+ load(0);
+}
+
 function roomUpdatePetAppearance(now=Date.now()){
  const button=$('roomPet'), model=classPetHouse.status(now);
  if(!button||!model)return;
  const hatched=model.state.warmth>=3;
- const avatar=$('roomPetImage'), badge=$('roomPetNeeds'), cry=$('roomPetCry');
+ const avatar=$('roomPetImage'), badge=$('roomPetNeeds');
  const stage=!hatched?'班寵蛋':model.state.xp<6?'幼寵':model.state.xp<14?'成長期':'成熟期';
  const needs=model.needs.join('／');
  const status=needs?stage+' · 需要'+needs:stage;
  badge.hidden=!needs;
  if(badge.textContent!==needs)badge.textContent=needs;
- cry.hidden=!needs;
  avatar.hidden=!hatched;
+ if(hatched)roomSetPetPortrait(avatar,model.pet,Boolean(needs));
  $('roomPetEgg').hidden=hatched;
  const label='開啟'+model.state.name+'的班寵小屋，'+status;
  if(button.title!==label){
@@ -224,24 +256,8 @@ function roomRenderPet(){
  roomSyncPetPicker();
  const el=$('roomPet');
  if(!el)return;
- const chosen=roomPetSelected(), mascot=currentClassMascot(cl), code=cl;
- const name=chosen?.name||mascot.name;
- const emoji=chosen?.emoji||ROOM_PETS.find(p=>p.id===mascot.code)?.emoji||'🐾';
- const asset=chosen?roomPetAsset(chosen.id):mascot.src;
- const img=$('roomPetImage');
- const isCurrent=()=>cl===code&&(roomPetSelected()?.id??null)===(chosen?.id??null)&&img.isConnected;
  el.hidden=false;
- el.title='開啟'+name+'的班寵小屋';
- el.setAttribute('aria-label',el.title);
  el.onclick=()=>classPetHouse.open(el);
-
- img.style.backgroundImage='none';img.textContent=emoji;
- img.style.backgroundSize='contain';
- img.style.backgroundPosition='center';
- const check=new Image();
- check.onload=()=>{if(isCurrent()){img.style.backgroundImage='url('+JSON.stringify(asset)+')';img.textContent=''}};
- check.onerror=()=>{if(isCurrent()){img.style.backgroundImage='none';img.textContent=emoji}};
- check.src=asset;
  roomUpdatePetAppearance();
 }
 
