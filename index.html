@@ -1830,7 +1830,8 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
 @media(max-width:730px){.shell>.main.compactDashboardMain>#homeFixedQuicklinks:not([hidden]){min-height:54px!important;padding:8px 12px!important}#homeFixedQuicklinks:not([hidden]) h2,#homeFixedQuicklinks:not([hidden]) h1,#homeFixedQuicklinks:not([hidden]) .movingRoomToolbar>strong{font-size:20px!important}}
 </style>
 <style>
-#fdClassPetEntry:not([hidden]){display:block;width:100%;min-height:44px;margin:8px 0;text-align:left}
+.roomPetTicketActions{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:5px}
+#roomPetTicketActions[hidden],#roomPetTicketFeed[hidden],#roomPetProgress[hidden],#roomPetCount[hidden]{display:none!important}
 #fdClassPetDialog{width:min(1000px,calc(100% - 20px));max-width:none;padding:0;border:1px solid #b4ccb8;border-radius:15px;color:#253b35;background:#f7faeb}
 #fdClassPetDialog::backdrop{background:#162921a0}
 #fdClassPetDialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px}
@@ -1863,7 +1864,6 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
  <button type="button" id="cloudLogout" class="sidebarCloudLogout">🚪 登出雲端</button>
  <div class="mini">115學年度 · 第一學期<br>課程：神祕的天空／燃燒與生鏽</div>
  <nav id="nav"><button data-view="seats" class="active">▦　首頁</button><button data-view="labDuty">▤　實驗工作分配</button><button data-view="tasks">☑　習作實驗考試 </button><button data-view="schedule">▣　我的教學進度</button><button data-view="contact">📒　班級聯絡簿</button><button data-view="points">★　課堂表現</button><button data-view="assessment">📊　數位評量</button><button data-view="quiz">🎯　抽籤問答</button><button data-view="students">♙　班級管理平台</button><button data-view="classroom">🏫　動態教室</button><button data-view="tools">◴　課堂小工具</button><button data-view="tabletRules">📱　平板使用守則</button><button data-view="classes">🏫　班級設定</button><button data-view="settings">⚙　資料管理</button><button data-view="access" hidden>🔐　帳戶與權限管理</button></nav>
- <button type="button" id="fdClassPetEntry" class="btn outline" aria-haspopup="dialog" aria-controls="fdClassPetDialog" hidden>🐾 班寵小屋</button>
  <div class="sidebarFoot">教師登入後存取雲端學生紀錄<br><strong>使用公用電腦後請登出</strong><br></div>
  
  </div>
@@ -1880,5 +1880,5 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
   <header><strong id="fdClassPetTitle">班寵小屋</strong><button type="button" class="btn outline" autofocus>關閉</button></header>
   <iframe id="fdClassPetFrame" title="FunDesk 班寵小屋"></iframe>
 </dialog>
-<script src="./fd-modules/core.js?v=20261206-pet-scope"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./qr-login.js?v=20261120-fix1"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
+<script src="./fd-modules/core.js?v=20261206-classroom-pet-house"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./qr-login.js?v=20261120-fix1"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
 </body></html>
