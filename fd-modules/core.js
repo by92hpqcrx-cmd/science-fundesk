@@ -2067,7 +2067,7 @@ const ROOM_FOODS=[{id:'apple',name:'蘋果',emoji:'🍎'},{id:'banana',name:'香
 const roomClassCodes=()=>activeCodes().filter(code=>db.classes[code]&&Array.isArray(db.classes[code].students));
 function renderClassroom(){
  return `<section class="movingRoomPanel"><div class="movingRoomToolbar"><strong>🏫 ${esc(classDisplay(cl))} · 動態教室</strong><span id="roomFullscreenLinkHint" class="roomFullscreenLinkHint" hidden>已開啟指定班級，請點「⛶ 全螢幕」進入滿版。</span></div>
- <div class="roomPetPicker"><span class="roomCount" id="roomCount"></span><label class="roomSpeedLabel" for="roomSpeedSelect">移動速度 <select id="roomSpeedSelect" aria-label="學生移動速度"><option value="slow">慢</option><option value="medium">中</option><option value="fast">快</option></select></label><button class="btn small outline" id="roomShuffle">🎲 重新分散</button><button class="btn small outline" id="roomMotionToggle">⏸ 暫停移動</button><button class="btn small outline" id="roomFullscreenToggle">⛶ 全螢幕</button><label for="roomPetPickerButton">🐾 班級寵物</label><button type="button" id="roomPetPickerButton" class="roomPetPickerButton" aria-haspopup="listbox" aria-expanded="false"><span id="roomPetPickerPreview" class="roomPetPickerPreview">🐾</span><span id="roomPetPickerName">未選擇寵物</span><span aria-hidden="true">▾</span></button><select id="roomPetSelect" class="roomPetNativeSelect" aria-label="班級寵物"><option value="">未選擇寵物</option>${ROOM_PETS.map(p=>`<option value="${p.id}" ${db.classes[cl]?.classPetType===p.id?'selected':''}>${p.emoji} ${p.name}</option>`).join('')}</select><span class="roomPetPickerTip">各班獨立選擇，最多餵 10 次</span><div class="roomPetFeedTopInfo"><p class="roomFoodRule">每人最多餵 3 次<br>吃飽後休息 1 小時</p><div class="roomFeedStatus" id="roomFeedStatus" role="status" aria-live="polite">先開啟學生名片並啟用餵食券，再選食物。</div></div><label class="roomSceneLabel" for="roomSceneSelect">🖼️ 活動背景</label><select class="roomSceneSelect" id="roomSceneSelect"><option value="classroom">教室</option><option value="playground">操場</option><option value="activity">活動中心</option><option value="space">🚀 太空</option><option value="amusement">🎡 遊樂園</option><option value="park">🌳 公園</option><option value="mountain">⛰️ 山上風景區</option><option value="beach">🏖️ 海邊</option></select></div><div class="roomPlayArea"><div class="movingRoomStage" id="movingClassroom" aria-label="點選移動中的學生頭像查看學生名片"><div class="movingRoomWall"></div><div class="movingRoomWindow"></div><div class="movingRoomBoard">${esc(classDisplay(cl))} · 動態教室 ♡ 🐾</div><div class="movingRoomClock"></div><div class="movingRoomFloor"></div><div class="movingRoomDesk d1"></div><div class="movingRoomDesk d2"></div><div class="movingRoomDesk d3"></div><div id="roomWalkers"></div><button type="button" class="roomPet" id="roomPet" hidden aria-label="選擇班級寵物餵食"><span class="roomPetFull" id="roomPetFull" hidden>吃飽囉!!</span><span class="roomPetProgress" id="roomPetProgress" role="progressbar" aria-label="班寵成長點數" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="roomPetProgressBar"><span id="roomPetProgressFill"></span></span><span class="roomPetProgressText" id="roomPetProgressText">0/100</span></span><span class="roomPetImage" id="roomPetImage"></span><span class="roomPetName" id="roomPetName"></span><span class="roomPetCount" id="roomPetCount"></span></button></div><aside class="roomFoodShelf" aria-label="餵食工具欄"><strong>🍽️ 餵食小站</strong><span class="roomFoodHint">點食物 → 點學生 → 確認餵食；也可拖曳</span><div class="roomFoodGrid">${ROOM_FOODS.map(f=>`<button type="button" draggable="true" class="roomFood" data-food="${f.id}" title="${f.name}：拖到學生頭像">${f.emoji}<small>${f.name}</small></button>`).join('')}</div><div class="roomFeedConfirm" id="roomFeedConfirm" hidden><div id="roomFeedCandidateName"></div><button type="button" class="btn small" id="roomFeedConfirmButton">✅ 確認餵食</button><button type="button" class="btn small outline" id="roomFeedCancelButton">取消</button></div></aside></div></section>`;
+ <div class="roomPetPicker"><span class="roomCount" id="roomCount"></span><label class="roomSpeedLabel" for="roomSpeedSelect">移動速度 <select id="roomSpeedSelect" aria-label="學生移動速度"><option value="slow">慢</option><option value="medium">中</option><option value="fast">快</option></select></label><button class="btn small outline" id="roomShuffle">🎲 重新分散</button><button class="btn small outline" id="roomMotionToggle">⏸ 暫停移動</button><button class="btn small outline" id="roomFullscreenToggle">⛶ 全螢幕</button><label for="roomPetPickerButton">🐾 班級寵物</label><button type="button" id="roomPetPickerButton" class="roomPetPickerButton" aria-haspopup="listbox" aria-expanded="false"><span id="roomPetPickerPreview" class="roomPetPickerPreview">🐾</span><span id="roomPetPickerName">使用原班吉祥物</span><span aria-hidden="true">▾</span></button><select id="roomPetSelect" class="roomPetNativeSelect" aria-label="班級寵物"><option value="">使用原班吉祥物</option>${ROOM_PETS.map(p=>`<option value="${p.id}" ${db.classes[cl]?.classPetType===p.id?'selected':''}>${p.emoji} ${p.name}</option>`).join('')}</select><span class="roomPetPickerTip">點場景中的班寵開啟小屋</span><div class="roomPetFeedTopInfo"><p class="roomFoodRule">每人最多餵 3 次<br>吃飽後休息 1 小時</p><div class="roomFeedStatus" id="roomFeedStatus" role="status" aria-live="polite">先開啟學生名片並啟用餵食券，再選食物。</div></div><label class="roomSceneLabel" for="roomSceneSelect">🖼️ 活動背景</label><select class="roomSceneSelect" id="roomSceneSelect"><option value="classroom">教室</option><option value="playground">操場</option><option value="activity">活動中心</option><option value="space">🚀 太空</option><option value="amusement">🎡 遊樂園</option><option value="park">🌳 公園</option><option value="mountain">⛰️ 山上風景區</option><option value="beach">🏖️ 海邊</option></select></div><div class="roomPlayArea"><div class="movingRoomStage" id="movingClassroom" aria-label="點班寵開啟小屋，點學生查看名片"><div class="movingRoomWall"></div><div class="movingRoomWindow"></div><div class="movingRoomBoard">${esc(classDisplay(cl))} · 動態教室 ♡ 🐾</div><div class="movingRoomClock"></div><div class="movingRoomFloor"></div><div class="movingRoomDesk d1"></div><div class="movingRoomDesk d2"></div><div class="movingRoomDesk d3"></div><div id="roomWalkers"></div><button type="button" class="roomPet" id="roomPet" hidden aria-haspopup="dialog" aria-controls="fdClassPetDialog" aria-label="開啟班寵小屋"><span class="roomPetFull" id="roomPetFull" hidden>吃飽囉!!</span><span class="roomPetProgress" id="roomPetProgress" role="progressbar" aria-label="班寵成長點數" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="roomPetProgressBar"><span id="roomPetProgressFill"></span></span><span class="roomPetProgressText" id="roomPetProgressText">0/100</span></span><span class="roomPetImage" id="roomPetImage"></span><span class="roomPetName" id="roomPetName"></span><span class="roomPetCount" id="roomPetCount"></span></button></div><aside class="roomFoodShelf" aria-label="餵食工具欄"><strong>🍽️ 餵食小站</strong><span class="roomFoodHint">點食物 → 點學生 → 確認餵食；也可拖曳</span><div class="roomFoodGrid">${ROOM_FOODS.map(f=>`<button type="button" draggable="true" class="roomFood" data-food="${f.id}" title="${f.name}：拖到學生頭像">${f.emoji}<small>${f.name}</small></button>`).join('')}</div><div class="roomPetTicketActions" id="roomPetTicketActions" hidden><button type="button" class="btn small outline" id="roomPetTicketFeed" hidden>餵食券餵班寵</button><button type="button" class="btn small outline" id="roomPetFeedHistory">班寵餵食紀錄</button></div><div class="roomFeedConfirm" id="roomFeedConfirm" hidden><div id="roomFeedCandidateName"></div><button type="button" class="btn small" id="roomFeedConfirmButton">✅ 確認餵食</button><button type="button" class="btn small outline" id="roomFeedCancelButton">取消</button></div></aside></div></section>`;
 }
 function roomPeople(){
  const date=$('sessionDate')?.value||today();
@@ -2076,6 +2076,7 @@ function roomPeople(){
  return (db.classes[cl]?.students||[]).filter(s=>!absent.has(String(s.id))).map(s=>({code:cl,s}));
 }
 function stopMovingClassroom(){
+ classPetHouse.close();
  roomClearFeedingPointer();roomFoodChoice=null;roomFeedCandidate=null;roomPetCandidate=false;roomTicketFeeder=null;
  if(roomAnimation)cancelAnimationFrame(roomAnimation);
  roomAnimation=0;roomWalkers=[];roomLastTick=0;
@@ -2117,7 +2118,7 @@ function roomClampWalker(w,g){
 function populateMovingRoom(){
  const root=$('roomWalkers');if(!root)return;
  root.replaceChildren();roomWalkers=[];
- const people=roomPeople(),hasPet=!!roomPetSelected(),geo=roomGeometry(people.length+1+(hasPet?1:0));
+ const people=roomPeople(),hasPet=!!db.classes[cl],geo=roomGeometry(people.length+1+(hasPet?1:0));
  $('roomCount').textContent=`${classDisplay(cl)} · ${$('sessionDate')?.value||today()} · 出席 ${people.length} 人`;
  // 預先將格子洗牌，確保初始位置分散且無交疊。
  const cells=Array.from({length:geo.cols*geo.rows},(_,i)=>i);
@@ -2239,7 +2240,7 @@ function roomUpdatePetAppearance(now=Date.now()){
  el.style.setProperty('--room-pet-grow',growth.toFixed(3));
  const full=$('roomPetFull');if(full)full.hidden=!remaining;
  const count=$('roomPetCount');if(count)count.textContent=remaining?'休息中 · '+Math.ceil(remaining/60000)+' 分鐘':'已餵 '+state.count+'/10 次';
- el.title=pet.name+(remaining?'，吃飽囉!!':'，已餵 '+state.count+'/10 次');
+ el.title='開啟'+pet.name+'的班寵小屋'+(remaining?'，吃飽囉!!':'，已餵 '+state.count+'/10 次');
 }
 
 function roomPetThumb(container,pet){
@@ -2253,7 +2254,7 @@ function roomPetThumb(container,pet){
 function roomSyncPetPicker(){
  const button=$('roomPetPickerButton'),name=$('roomPetPickerName'),preview=$('roomPetPickerPreview');
  if(!button||!name||!preview)return;
- const chosen=roomPetSelected();name.textContent=chosen?.name||'未選擇寵物';
+ const chosen=roomPetSelected();name.textContent=chosen?.name||'使用原班吉祥物';
  roomPetThumb(preview,chosen);
  button.setAttribute('aria-label','班級寵物：'+name.textContent+'，展開選擇');
 }
@@ -2272,7 +2273,7 @@ function roomInitPetPicker(){
    const row=document.createElement('button');row.type='button';row.className='roomPetChoiceItem';row.setAttribute('role','option');
    row.setAttribute('aria-selected',String((pet?.id||'')===select.value));
    const thumb=document.createElement('span');thumb.className='roomPetChoiceThumb';roomPetThumb(thumb,pet);
-   const label=document.createElement('span');label.textContent=pet?.name||'未選擇寵物';
+   const label=document.createElement('span');label.textContent=pet?.name||'使用原班吉祥物';
    row.append(thumb,label);
    row.onclick=()=>{select.value=pet?.id||'';select.dispatchEvent(new Event('change',{bubbles:true}));roomSyncPetPicker();close();button.focus()};
    menu.appendChild(row);
@@ -2289,20 +2290,35 @@ function roomInitPetPicker(){
 
 function roomRenderPet(){
  roomSyncPetPicker();
- const el=$('roomPet'),chosen=roomPetSelected();if(!el)return;
- el.hidden=!chosen;
- const img=$('roomPetImage');if(!chosen){roomPetCandidate=false;return}
- const asset=roomPetAsset(chosen.id);
- img.style.backgroundImage='none';img.textContent=chosen.emoji;
+ const el=$('roomPet');
+ if(!el)return;
+ const chosen=roomPetSelected(), mascot=currentClassMascot(cl), code=cl;
+ const name=chosen?.name||mascot.name;
+ const emoji=chosen?.emoji||ROOM_PETS.find(p=>p.id===mascot.code)?.emoji||'🐾';
+ const asset=chosen?roomPetAsset(chosen.id):mascot.src;
+ const img=$('roomPetImage');
+ const isCurrent=()=>cl===code&&(roomPetSelected()?.id??null)===(chosen?.id??null)&&img.isConnected;
+ el.hidden=false;
+ el.title='開啟'+name+'的班寵小屋';
+ el.setAttribute('aria-label',el.title);
+ el.onclick=()=>classPetHouse.open(el);
+
+ img.style.backgroundImage='none';img.textContent=emoji;
  img.style.backgroundSize='contain';
  img.style.backgroundPosition='center';
  const check=new Image();
- check.onload=()=>{if(roomPetSelected()?.id===chosen.id&&img.isConnected){img.style.backgroundImage='url('+JSON.stringify(asset)+')';img.textContent=''}};
- check.onerror=()=>{if(roomPetSelected()?.id===chosen.id&&img.isConnected){img.style.backgroundImage='none';img.textContent=chosen.emoji}};
+ check.onload=()=>{if(isCurrent()){img.style.backgroundImage='url('+JSON.stringify(asset)+')';img.textContent=''}};
+ check.onerror=()=>{if(isCurrent()){img.style.backgroundImage='none';img.textContent=emoji}};
  check.src=asset;
- $('roomPetName').textContent=chosen.emoji+' '+chosen.name;
- el.onclick=()=>{if(!roomFoodChoice){roomOpenSpecialCard('pet');return}roomPetCandidate=true;roomFeedCandidate=null;roomRefreshCandidate();const status=$('roomFeedStatus');if(status)status.textContent='已選班級寵物 '+chosen.name+'，請確認後餵食。'};
- roomUpdatePetAppearance();
+ $('roomPetName').textContent=emoji+' '+name;
+ $('roomPetProgress').hidden=!chosen;
+ $('roomPetCount').hidden=!chosen;
+ if(chosen)roomUpdatePetAppearance();
+ else {
+  roomPetCandidate=false;
+  $('roomPetFull').hidden=true;
+  el.style.setProperty('--room-pet-grow','1');
+ }
 }
 function roomFeedPet(foodId){
  const food=ROOM_FOODS.find(f=>f.id===foodId),pet=roomPetSelected(),record=db.classes[cl];
@@ -2397,6 +2413,11 @@ function roomRefreshCandidate(){
   walker.el.classList.toggle('roomFeedSelected',!!pupil&&walker.code===data.code&&String(walker.sid)===String(data.sid));
  }
  const pet=$('roomPet');if(pet)pet.classList.toggle('roomPetSelected',roomPetCandidate);
+ const petActions=$('roomPetTicketActions');
+ if(petActions){
+  petActions.hidden=!roomPetSelected();
+  $('roomPetTicketFeed').hidden=!roomTicketActor()||!roomFoodChoice;
+ }
  const panel=$('roomFeedConfirm');
  if(!panel)return;
  panel.hidden=!pupil&&!roomPetCandidate;
@@ -2461,7 +2482,10 @@ function roomFoodDropAt(x,y,foodId){
  const target=document.elementFromPoint(x,y)?.closest?.('.roomWalker,.roomPet');
  if(!target||!$('movingClassroom')?.contains(target)){$('roomFeedStatus').textContent='請把食物放到學生或寵物頭像上。';return}
  if(!roomTicketActor()){roomTicketStatus('必須先啟用餵食券。');return}
- if(target.classList.contains('roomPet'))roomFeedPet(foodId);
+ if(target.classList.contains('roomPet')){
+  if(!roomPetSelected()){roomTicketStatus('請先在動態教室選擇班級寵物，再使用餵食券。');return}
+  roomFeedPet(foodId);
+ }
  else if(target.classList.contains('roomTeacher'))roomFeedTeacher(foodId);
  else roomFeedStudent(target.dataset.roomClass,target.dataset.roomStudent,foodId);
 }
@@ -2551,7 +2575,7 @@ function refreshMovingClassroomCards(){
   roomApplyFeedingAppearance(w.el,w.code,w.sid);
  }
  const selector=$('roomPetSelect');if(selector)selector.value=roomPetSelected()?.id||'';
- roomRenderPet();if(!!roomPetWalker!==!!roomPetSelected()){populateMovingRoom();return}roomRenderFeedHistory();roomRefreshCandidate();
+ roomRenderPet();if(!!roomPetWalker!==!!db.classes[cl]){populateMovingRoom();return}roomRenderFeedHistory();roomRefreshCandidate();
 }
 function restoreClassroomSelection(){
  if(roomCardClass===null)return;
@@ -2644,7 +2668,14 @@ function startMovingClassroom(){
  $('roomShuffle').onclick=populateMovingRoom;
  $('roomPetSelect').onchange=e=>{const id=e.target.value;if(id&&!ROOM_PETS.some(p=>p.id===id))return;db.classes[cl].classPetType=id;save();updateClassMascot();roomPetCandidate=false;populateMovingRoom();roomRefreshCandidate()};
  roomInitPetPicker();
- roomBindFoods();roomFoodChoice=null;roomFeedCandidate=null;roomPetCandidate=false;roomTicketFeeder=null;roomRenderFeedHistory();
+ $('roomPetFeedHistory').onclick=()=>roomOpenSpecialCard('pet');
+ $('roomPetTicketFeed').onclick=()=>{
+  const pet=roomPetSelected();
+  if(!pet||!roomFoodChoice||!roomTicketActor())return;
+  roomPetCandidate=true;roomFeedCandidate=null;roomRefreshCandidate();
+  roomTicketStatus('已選班級寵物 '+pet.name+'，請確認後餵食。');
+ };
+ roomBindFoods();roomFoodChoice=null;roomFeedCandidate=null;roomPetCandidate=false;roomTicketFeeder=null;roomRenderFeedHistory();roomRefreshCandidate();
  const speedSelect=$('roomSpeedSelect');speedSelect.value=roomSpeed;speedSelect.onchange=()=>{roomSpeed=speedSelect.value};
  const fullscreenButton=$('roomFullscreenToggle');
  const updateFullscreenButton=()=>{const enabled=document.fullscreenElement===document.documentElement&&view==='classroom';document.body.classList.toggle('roomFullscreen',enabled);if(fullscreenButton.isConnected)fullscreenButton.textContent=enabled?'⛶ 退出全螢幕':'⛶ 全螢幕'};
@@ -3909,16 +3940,14 @@ function khShareRender(a){const link=khStudentURL(a?.studentURL),img=khQRImage(a
 function khShowQR(box,a,size){const image=khQRImage(a),link=khStudentURL(a.studentURL);if(image){const el=document.createElement('img');el.src=image;el.alt='Kahoot 指派 QR Code';el.style.cssText='display:block;width:'+size+'px;max-width:100%;height:auto;image-rendering:auto';box.replaceChildren(el)}else if(link)writingDrawQR(box,link,size)}
 function khReadQRFile(file){return new Promise((resolve,reject)=>{if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)return reject(Error('請選擇 5MB 以下 PNG、JPG 或 WebP 圖片'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w>10000||h>10000)throw Error('圖片尺寸不符');const scale=Math.min(1,900/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/png');if(data.length>400000)throw Error('請先裁切為 QR Code 本身再上傳');resolve(data)}catch(e){reject(e)}finally{URL.revokeObjectURL(url)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('圖片無法讀取'))};img.src=url})}
 
-(() => {
-  'use strict';
-  const entry = $('fdClassPetEntry');
+const classPetHouse = (() => {
   const dialog = $('fdClassPetDialog');
   const frame = $('fdClassPetFrame');
-  const nav = $('nav');
-  if (!entry || !dialog || !frame || !nav) return;
+  let trigger = null;
+  if (!dialog || !frame) return {open(){},close(){}};
   const rates = {food:3,joy:2,clean:2,energy:2};
   const gains = {food:28,joy:29,clean:30,energy:29};
-  const available = () => cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
+  const available = () => view==='classroom' && cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
 
   function project(saved,name,now) {
     if (!saved) return {name,warmth:0,xp:0,stats:{food:66,joy:66,clean:74,energy:72},updated:now};
@@ -3981,27 +4010,26 @@ function khReadQRFile(file){return new Promise((resolve,reject)=>{if(!file||!['i
     return {read:snapshot,act,foods:ROOM_FOODS.map(({id,name,emoji})=>({id,label:name,icon:emoji}))};
   };
 
-  entry.addEventListener('click',()=>{
-    if (!available()) return;
-    dialog.showModal();
-    frame.src = './fundesk-class-pet.html';
-  });
-  dialog.querySelector('button').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{
-    frame.removeAttribute('src');
-    if (!entry.hidden) entry.focus();
-  });
-  function updateEntry() {
-    entry.hidden = !available();
-    if (entry.hidden && dialog.open) dialog.close();
+  function close() {
+    if (dialog.open) dialog.close();
   }
-
-  const observer = new MutationObserver(updateEntry);
-  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  observer.observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});
-  updateEntry();
+  dialog.querySelector('button').addEventListener('click',close);
+  dialog.addEventListener('close',()=>{
+    if (dialog.open) return;
+    frame.removeAttribute('src');
+    if (trigger?.isConnected && view==='classroom') trigger.focus();
+    trigger = null;
+  });
+  return {
+    open(button) {
+      if (!available() || dialog.open) return;
+      trigger = button;
+      dialog.showModal();
+      frame.src = './fundesk-class-pet.html';
+    },
+    close
+  };
 })();
-
 function khShareBind(){const a=khCurrent(),on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};if(!a)return;const code=cl,owner=String(cloudSession?.user?.id||'');const current=()=>cl===code&&owner===String(cloudSession?.user?.id||'')&&khCurrent()?.id===a.id&&assessmentTab==='kahoot';const persist=async()=>{await cloudQueueSave();if(current())render();if(cloudBlocked||!cloudReady)alert('雲端儲存未確認')};on('khLinkSave',async()=>{if(!assessmentReady()||!current())return;const v=$('khStudentURL').value.trim(),link=khStudentURL(v),deadline=$('khDeadline').value;if(v&&!link)return alert('請貼上 Kahoot 學生端 HTTPS 加入連結，不是教師編輯網址。');if(deadline&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(deadline))return alert('截止日期格式不符');if(a.studentURL&&a.studentURL!==link&&khQRImage(a)&&!confirm('網址已變更，原 QR Code 圖片可能不相符。確定變更？'))return;a.studentURL=link;a.deadline=deadline;await persist()});const file=$('khQRFile');if(file)file.onchange=async()=>{if(!assessmentReady()||!current()||!file.files?.[0])return;try{const data=await khReadQRFile(file.files[0]);if(!current()||!assessmentReady())return;a.qrImage=data;await persist()}catch(e){alert(e.message)}};on('khQRRemove',async()=>{if(!assessmentReady()||!current()||!confirm('移除本次指派的 QR Code 圖片？'))return;delete a.qrImage;await persist()});const link=khStudentURL(a.studentURL),box=$('khStudentQR');if(!box)return;khShowQR(box,a,240);on('khCopyURL',async()=>{if(!link)return;try{await navigator.clipboard.writeText(link);const msg=$('khShareStatus');if(msg)msg.textContent='已複製學生作答網址'}catch{prompt('請複製學生作答網址',link)}});on('khQRBig',()=>{const d=document.createElement('dialog');d.style.cssText='padding:24px;border-radius:16px;text-align:center;max-width:96vw;max-height:94vh;overflow:auto';const h=document.createElement('h2');h.textContent=classDisplay(cl)+'｜'+a.title;const q=document.createElement('div');q.style.cssText='background:white;padding:12px;margin:auto;width:max-content;max-width:100%';const p=document.createElement('p');p.textContent=link;p.style.overflowWrap='anywhere';const close=document.createElement('button');close.className='btn';close.textContent='關閉';close.onclick=()=>d.close();d.onclose=()=>d.remove();const rule=document.createElement('div');rule.innerHTML=khNicknameRule();d.append(h,rule,q,p,close);document.body.append(d);d.showModal();khShowQR(q,a,Math.max(140,Math.min(520,innerWidth-100,innerHeight-220)))})}
 function khRender(){const d=khPreview(),old=khCurrent(),rows=d?.rows||old?.rows||[],list=khList();return '<section class="panel"><h2>🎯 Kahoot! 成績管理</h2><p class="hint">使用 FD Kahoot! 成績助手匯出的 JSON；以正確率（0～100%）記錄百分制，不影響 Padlet 小組評分。匯入前請核對暱稱、座號和正確率，重複及未辨識資料不會寫入成績。</p>'+khShareRender(old)+'<div class="row" style="flex-wrap:wrap"><a class="btn outline" href="https://create.kahoot.it/" target="_blank" rel="noopener noreferrer">開啟 Kahoot!</a><label>匯入成績 JSON <input id="khFile" type="file" accept=".json,application/json"></label><button class="btn outline" id="khPaste">貼上 JSON</button><button class="btn" id="khSave" '+(!d?'disabled':'')+'>確認儲存本次測驗</button></div><div class="row" style="flex-wrap:wrap;margin:12px 0"><label>歷次測驗 <select id="khHistory"><option value="">選擇紀錄</option>'+list.map(t=>'<option value="'+esc(t.id)+'" '+(!d&&old?.id===t.id?'selected':'')+'>'+esc(t.date+'｜'+t.title)+'</option>').join('')+'</select></label><button class="btn outline" id="khExport" '+(!old||d?'disabled':'')+'>匯出 CSV</button></div>'+(d?'<label>測驗名稱 <input id="khTitle" maxlength="100" value="'+esc(d.title)+'"></label><p>待確認 '+rows.length+' 筆；異常 '+rows.filter(r=>r.issue).length+' 筆。</p>':old?'<h3>'+esc(old.title)+'</h3>':'<p>尚無 Kahoot 測驗紀錄。</p>')+(rows.length?'<div class="tablewrap"><table><thead><tr><th>暱稱</th><th>座號</th><th>姓名</th><th>嘗試</th><th>答對</th><th>正確率／分數</th><th>狀態</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.nickname)+'</td><td>'+esc(r.no??'—')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.attempts)+'</td><td>'+esc(r.correct)+'</td><td>'+esc(r.accuracy??'—')+'</td><td>'+esc(r.issue||'已匹配')+'</td></tr>').join('')+'</tbody></table></div>':'')+(old||d?'<p><strong>已取得成績：</strong>'+esc(students().filter(st=>rows.some(r=>r.sid===String(st.id)&&!r.issue&&r.accuracy!=null)).map(st=>st.no+'號').join('、')||'無')+'</p><p><strong>尚無成績／待補測：</strong>'+esc(students().filter(st=>!rows.some(r=>r.sid===String(st.id)&&!r.issue&&r.accuracy!=null)).map(st=>st.no+'號').join('、')||'無')+'</p>':'')+'</section>'}
 function khBind(){khShareBind();const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};const parse=text=>{const result=khParse(JSON.parse(text.replace(/^\uFEFF/,'')));khDraft={...result,title:khCurrent()?.title||result.title,targetId:khCurrent()?.id||null,code:cl,owner:String(cloudSession?.user?.id||'')};render()};const file=$('khFile');if(file)file.onchange=async()=>{if(!assessmentReady()||!file.files?.[0])return;const code=cl,owner=String(cloudSession?.user?.id||'');try{if(file.files[0].size>5*1024*1024)throw Error('檔案過大');const t=await file.files[0].text();if(cl===code&&owner===String(cloudSession?.user?.id||'')&&assessmentTab==='kahoot')parse(t)}catch(e){alert('匯入失敗：'+e.message)}};on('khPaste',()=>{if(!assessmentReady())return;const t=prompt('貼上 FD Kahoot 成績助手的 JSON');if(t)try{parse(t)}catch(e){alert('匯入失敗：'+e.message)}});const hist=$('khHistory');if(hist)hist.onchange=()=>{if(hist.value){khSelected[cl]=hist.value;khDraft=null;render()}};on('khSave',async()=>{if(!assessmentReady())return;const d=khPreview();if(!d)return;const valid=d.rows.filter(r=>!r.issue);if(!valid.length)return alert('沒有可儲存的成績');const title=$('khTitle').value.trim().slice(0,100);if(!title)return alert('請輸入測驗名稱');const duplicate=khList().some(t=>d.capturedAt&&t.capturedAt===d.capturedAt&&JSON.stringify(t.rows)===JSON.stringify(valid));if(duplicate)return alert('此報表已儲存');if(!confirm('儲存 '+valid.length+' 筆成績？異常 '+(d.rows.length-valid.length)+' 筆不計入；未參與不記0分。'))return;const target=khList().find(t=>t.id===d.targetId);if(d.targetId&&!target)return alert('找不到原評量活動');if(target&&!target.planned&&!confirm('將最新報表更新至「'+target.title+'」？本次報表未包含的舊成績會保留。'))return;const merged=new Map((target?.rows||[]).map(r=>[r.sid,r]));valid.forEach(r=>merged.set(r.sid,r));const record={id:target?.id||uid(),title,date:target?.date||today(),capturedAt:d.capturedAt,studentURL:target?.studentURL||'',qrImage:target?.qrImage||'',deadline:target?.deadline||'',rows:[...merged.values()]};cls().kahootAssessments=[...khList().filter(t=>t.id!==record.id),record];khSelected[cl]=record.id;khDraft=null;await cloudQueueSave();render();if(cloudBlocked||!cloudReady)alert('雲端儲存未確認，請勿重複匯入')});on('khExport',()=>{const t=khCurrent();if(!t)return;const safe=v=>typeof v==='string'&&/^[=+@\-]/.test(v)?"'"+v:v;const rows=[['座號','姓名','暱稱','嘗試','答對','正確率／分數'],...t.rows.map(r=>[r.no,r.name,r.nickname,r.attempts,r.correct,r.accuracy])];download(cl+'_Kahoot_'+t.date+'.csv','\uFEFF'+rows.map(r=>r.map(v=>csvEscape(safe(v))).join(',')).join('\r\n'),'text/csv;charset=utf-8')})}

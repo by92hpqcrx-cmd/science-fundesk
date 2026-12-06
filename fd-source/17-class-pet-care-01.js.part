@@ -1,14 +1,12 @@
 
-(() => {
-  'use strict';
-  const entry = $('fdClassPetEntry');
+const classPetHouse = (() => {
   const dialog = $('fdClassPetDialog');
   const frame = $('fdClassPetFrame');
-  const nav = $('nav');
-  if (!entry || !dialog || !frame || !nav) return;
+  let trigger = null;
+  if (!dialog || !frame) return {open(){},close(){}};
   const rates = {food:3,joy:2,clean:2,energy:2};
   const gains = {food:28,joy:29,clean:30,energy:29};
-  const available = () => cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
+  const available = () => view==='classroom' && cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
 
   function project(saved,name,now) {
     if (!saved) return {name,warmth:0,xp:0,stats:{food:66,joy:66,clean:74,energy:72},updated:now};
@@ -71,24 +69,23 @@
     return {read:snapshot,act,foods:ROOM_FOODS.map(({id,name,emoji})=>({id,label:name,icon:emoji}))};
   };
 
-  entry.addEventListener('click',()=>{
-    if (!available()) return;
-    dialog.showModal();
-    frame.src = './fundesk-class-pet.html';
-  });
-  dialog.querySelector('button').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{
-    frame.removeAttribute('src');
-    if (!entry.hidden) entry.focus();
-  });
-  function updateEntry() {
-    entry.hidden = !available();
-    if (entry.hidden && dialog.open) dialog.close();
+  function close() {
+    if (dialog.open) dialog.close();
   }
-
-  const observer = new MutationObserver(updateEntry);
-  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  observer.observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});
-  updateEntry();
+  dialog.querySelector('button').addEventListener('click',close);
+  dialog.addEventListener('close',()=>{
+    if (dialog.open) return;
+    frame.removeAttribute('src');
+    if (trigger?.isConnected && view==='classroom') trigger.focus();
+    trigger = null;
+  });
+  return {
+    open(button) {
+      if (!available() || dialog.open) return;
+      trigger = button;
+      dialog.showModal();
+      frame.src = './fundesk-class-pet.html';
+    },
+    close
+  };
 })();
-
