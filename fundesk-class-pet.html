@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FunDesk 班寵小屋</title>
+<style>
+:root{color-scheme:light;--ink:#253b35;--muted:#52675d;--cream:#fcf8ec;--paper:#fffdf6;--green:#276752;--line:#d5dfc9;--shadow:0 8px 24px #374d3820}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#edf1d6,transparent 45%),var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;line-height:1.5}
+button,select,input{font:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a84929;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+header{background:#f7faeb;border-bottom:1px solid var(--line)}
+.top{max-width:1112px;margin:auto;padding:13px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:850}
+.brand-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#e2ebcd}
+.classPicker{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:750}
+select,input{border:1px solid #aabca9;border-radius:10px;padding:7px 10px;color:var(--ink);background:var(--paper)}
+main{max-width:1112px;margin:auto;padding:27px 24px 36px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.25rem,6vw,3.5rem);letter-spacing:-.055em;line-height:1.12}
+.intro{margin:7px 0 20px;color:var(--muted)}
+.columns{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);gap:18px;align-items:start}
+.habitat,.card{border:1px solid var(--line);border-radius:23px;background:var(--paper);box-shadow:var(--shadow)}
+.habitat{padding:12px}
+.scene{position:relative;border-radius:16px;overflow:hidden;border:1px solid #b5cbaa;background:#dbecc2}
+.scene canvas{display:block;width:100%;height:auto;}
+.pet-info{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px 6px}
+h2{font-size:1.08rem}
+#petName{font-size:1.35rem;overflow-wrap:anywhere}
+#stage{background:#eef2d9;border:1px solid #d6dfb8;border-radius:20px;padding:4px 10px;white-space:nowrap;font-size:.82rem;font-weight:800}
+#message{padding:5px 4px 9px;min-height:46px;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.actions button,.primary{border:1px solid #a8bfa8;background:#f0f5e6;color:#23483b;border-radius:12px;padding:9px 5px;font-weight:800;min-height:44px}
+.actions button:not(:disabled):hover{background:#deead3}
+.actions span{display:block;font-size:1.2rem}
+.actions button[aria-pressed="true"]{background:#276752;color:white;border-color:#276752}
+.room-label{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:12px;background:#fffdf3;color:#30473d;font-size:.78rem;font-weight:800;max-width:calc(100% - 16px)}
+.tool-panel{margin-top:9px;padding:9px 10px;border-radius:12px;background:#f2f5e8}
+.tool-panel p{font-size:.86rem;font-weight:700;margin-bottom:6px}
+.tool-options{display:flex;flex-wrap:wrap;gap:6px}
+.tool-options button{min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid #aec0ab;background:#fffdf6;color:var(--ink);font-weight:750}
+.tool-options button:hover,.tool-options button[data-current="true"]{background:#dfead3}
+.primary{width:100%;background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#1b523f}
+aside{display:grid;gap:12px}
+.card{padding:15px 17px}
+.stat{margin-top:9px}
+.stat-label{display:flex;justify-content:space-between;gap:5px;font-size:.9rem;font-weight:700}
+progress{width:100%;height:9px;display:block;border:0;border-radius:12px;overflow:hidden;background:#e9eddf;appearance:none;margin-top:4px}
+progress::-webkit-progress-bar{background:#e9eddf;border-radius:12px}
+progress::-webkit-progress-value{background:var(--fill,#609753);border-radius:12px}
+progress::-moz-progress-bar{background:var(--fill,#609753);border-radius:12px}
+#growthMeter{--fill:#5e8c4d;height:10px;margin:9px 0}
+.small{color:var(--muted);font-size:.85rem}
+.settings{margin-top:12px}
+summary{cursor:pointer;font-weight:800}
+.settings form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.settings input{width:100%;min-width:0}
+.settings form button{border:1px solid #a8bfa8;background:#f0f5e6;color:var(--ink);border-radius:9px;padding:7px 12px}
+.settings p{margin-top:5px}
+progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
+@media(max-width:700px){.top{padding:10px 13px}main{padding:19px 12px 25px}.columns{grid-template-columns:1fr;gap:13px}.intro{margin-bottom:13px}.habitat{padding:9px}.card{padding:13px}.actions button{font-size:.85rem}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">🐾</span> FunDesk</div>
+  <strong id="className"></strong>
+</div></header>
+<p id="unavailable" role="status" hidden>請先登入 FunDesk，再從側欄開啟班寵小屋。</p>
+<main id="game" hidden>
+<h1>班寵小屋</h1>
+<p class="intro">全班一起孵蛋、照顧小夥伴，看牠慢慢長大。</p>
+<div class="columns">
+  <section class="habitat" aria-labelledby="petName">
+    <div class="scene">
+      <canvas id="scene" width="720" height="366" role="img" aria-label="班寵的小屋"></canvas>
+      <span class="room-label" id="roomLabel" aria-hidden="true">班寵小屋</span>
+    </div>
+    <div class="pet-info"><h2 id="petName">小斑</h2><span id="stage">蛋</span></div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <p id="syncStatus" class="small" role="status" hidden></p>
+    <div id="eggControls"><button class="primary" id="warm" type="button">溫暖班寵蛋</button></div>
+    <div class="actions" id="careControls" hidden>
+      <button aria-controls="toolPanel" aria-pressed="false" data-care="food" type="button"><span aria-hidden="true">🍓</span>餵食</button>
+      <button aria-controls="toolPanel" aria-pressed="false" data-care="joy" type="button"><span aria-hidden="true">🪁</span>陪玩</button>
+      <button aria-controls="toolPanel" aria-pressed="false" data-care="clean" type="button"><span aria-hidden="true">🫧</span>清潔</button>
+      <button aria-controls="toolPanel" aria-pressed="false" data-care="energy" type="button"><span aria-hidden="true">🌙</span>休息</button>
+    </div>
+    <div class="tool-panel" id="toolPanel" role="group" aria-labelledby="toolPrompt" hidden>
+      <p id="toolPrompt"></p>
+      <div class="tool-options" id="toolOptions"></div>
+    </div>
+  </section>
+  <aside>
+    <section class="card" aria-labelledby="healthHeading">
+      <h2 id="healthHeading">照顧狀態</h2>
+      <div class="stat"><div class="stat-label"><label for="food">🍓 飽足</label><span id="foodValue"></span></div><progress id="food" max="100" style="--fill:#b65d46"></progress></div>
+      <div class="stat"><div class="stat-label"><label for="joy">🪁 心情</label><span id="joyValue"></span></div><progress id="joy" max="100" style="--fill:#a67b24"></progress></div>
+      <div class="stat"><div class="stat-label"><label for="clean">🫧 清潔</label><span id="cleanValue"></span></div><progress id="clean" max="100" style="--fill:#528996"></progress></div>
+      <div class="stat"><div class="stat-label"><label for="energy">🌙 精力</label><span id="energyValue"></span></div><progress id="energy" max="100" style="--fill:#74687f"></progress></div>
+    </section>
+    <section class="card" aria-labelledby="growthHeading">
+      <h2 id="growthHeading">成長紀錄</h2>
+      <progress id="growthMeter" aria-labelledby="growthHeading" max="100"></progress>
+      <p class="small" id="growthText"></p>
+    </section>
+    <details class="card settings">
+      <summary>班寵設定</summary>
+      <form id="rename">
+        <input id="nameInput" aria-label="班寵名字" maxlength="12" required>
+        <button type="submit">更名</button>
+      </form>
+      <p class="small" id="saveStatus">養成進度會同步至目前的 FunDesk 教師帳號。</p>
+    </details>
+  </aside>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const bridge = (() => {
+  try { return parent !== window ? parent.fundeskClassPetConnect?.(window) : null; }
+  catch { return null; }
+})();
+let model = bridge?.read() || null;
+let pending = false;
+const careTypes = {
+  food: { label:'飽足', room:'小廚房', prompt:'選一樣食物餵班寵',
+    items:bridge?.foods || [],
+    reaction:item => '吃完' + item.label + '了，拍拍肚子！' },
+  joy: { label:'心情', room:'遊戲草地', prompt:'選一樣玩具陪班寵玩',
+    items:[{id:'ball',label:'皮球',icon:'⚽'},{id:'kite',label:'風箏',icon:'🪁'}],
+    reaction:item => '玩' + item.label + '玩得好開心！' },
+  clean: { label:'清潔', room:'泡泡浴室', prompt:'選一樣用具幫班寵清潔',
+    items:[{id:'sponge',label:'海綿',icon:'🧽'},{id:'shower',label:'蓮蓬頭',icon:'🚿'}],
+    reaction:() => '洗得乾乾淨淨，真舒服！' },
+  energy: { label:'精力', room:'星星臥室', prompt:'讓班寵躺在床上休息',
+    items:[{id:'bed',label:'躺上小床',icon:'🛏️'}],
+    reaction:() => '睡飽了，精神好多了！' }
+};
+let message = '';
+let room = null;
+let item = null;
+let motionStart = null;
+let frame = null;
+const motionDuration = 2400;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const pet = () => model.state;
+const hatched = state => state.warmth >= 3;
+const stageName = state => !hatched(state) ? '蛋' : state.xp < 6 ? '幼寵' : state.xp < 14 ? '成長期' : '成熟期';
+
+async function perform(action) {
+  if (!model || model.blocked || pending) return null;
+  pending = true;
+  render();
+  try {
+    const result = await bridge.act({classCode:model.classCode,petCode:model.pet.code,...action});
+    acceptModel(result.model ?? bridge.read());
+    if (result.ok && model) return result;
+    message = result.message;
+  } catch {
+    message = '暫時無法確認雲端狀態，請回到 FunDesk 查看。';
+  } finally {
+    pending = false;
+    render();
+  }
+  return null;
+}
+
+async function warmEgg() {
+  if (!await perform({action:'warm'})) return;
+  const hasPet = hatched(pet());
+  message = hasPet ? '蛋殼裂開了，小夥伴從裡面探出頭！' : '蛋在動了，再幫牠暖一暖。';
+  render();
+  if (hasPet) document.querySelector('[data-care="food"]').focus();
+}
+
+function openRoom(id) {
+  if (!model || pending || !hatched(pet())) return;
+  stopMotion();
+  room = id;
+  item = null;
+  const type = careTypes[id];
+  message = '來到' + type.room + '。';
+  $('toolPrompt').textContent = type.prompt;
+  $('toolOptions').replaceChildren(...type.items.map(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.item = option.id;
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = option.icon + ' ';
+    button.append(icon, option.label);
+    button.addEventListener('click', () => care(id, option));
+    return button;
+  }));
+  render();
+}
+
+async function care(id, option) {
+  if (!model || room !== id || !hatched(pet()) || motionStart !== null || pending) return;
+  const previousStage = stageName(pet());
+  const result = await perform({action:'care',careType:id,itemId:option.id});
+  if (!result || room !== id) return;
+  const type = careTypes[id];
+  item = option;
+  message = type.reaction(item);
+  if (!result.improved) message += type.label + '已經滿了。';
+  if (previousStage !== stageName(pet())) message += '長大了！現在進入' + stageName(pet()) + '。';
+  if (!reduceMotion.matches && ctx) motionStart = performance.now();
+  render();
+  if (motionStart !== null) {
+    draw(pet(), 0);
+    frame = requestAnimationFrame(animate);
+  }
+}
+
+function stopMotion() {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+  motionStart = null;
+}
+
+function animate(now) {
+  const progress = Math.min(1, (now - motionStart) / motionDuration);
+  draw(pet(), progress);
+  if (progress < 1) {
+    frame = requestAnimationFrame(animate);
+    return;
+  }
+  stopMotion();
+  updateTools();
+}
+
+function updateTools() {
+  for (const button of $('toolOptions').children) {
+    button.setAttribute('aria-disabled', String(motionStart !== null || pending || Boolean(model?.blocked)));
+    button.dataset.current = String(button.dataset.item === item?.id);
+  }
+}
+
+function render() {
+  $('game').hidden = !model;
+  $('unavailable').hidden = Boolean(model);
+  if (!model) return;
+  const state = pet();
+  const hasPet = hatched(state);
+  $('petName').textContent = state.name;
+  $('stage').textContent = stageName(state);
+  $('className').textContent = model.className;
+  $('warm').disabled = pending || model.blocked;
+  $('nameInput').disabled = pending || model.blocked;
+  $('rename').querySelector('button').disabled = pending || model.blocked;
+  $('syncStatus').hidden = !model.blocked && !pending;
+  $('syncStatus').textContent = model.blocked ? '雲端暫停同步，請回到 FunDesk 查看。'
+    : pending ? '正在確認雲端進度…' : '';
+  $('eggControls').hidden = hasPet;
+  $('careControls').hidden = !hasPet;
+  $('toolPanel').hidden = !hasPet || !room;
+  $('roomLabel').textContent = room ? careTypes[room].room : '班寵小屋';
+  updateTools();
+  $('warm').textContent = '溫暖班寵蛋（' + state.warmth + '／3）';
+  for (const id of Object.keys(careTypes)) {
+    const value = state.stats[id];
+    $(id).hidden = !hasPet;
+    $(id).value = hasPet ? value : 0;
+    $(id + 'Value').textContent = hasPet ? value + '／100' : '待孵化';
+    document.querySelector('[data-care="' + id + '"]').setAttribute('aria-pressed', String(id === room));
+  }
+  const lowest = Object.keys(careTypes).sort((a,b) => state.stats[a] - state.stats[b])[0];
+  $('message').textContent = message || (hasPet
+    ? (state.stats[lowest] < 55 ? '來看看牠的' + careTypes[lowest].label + '吧！' : '班寵精神不錯，今天想怎麼陪牠？')
+    : '按 3 次「溫暖班寵蛋」，迎接這一班的小夥伴。');
+  const target = state.xp < 6 ? 6 : 14;
+  $('growthMeter').value = hasPet ? state.xp / target * 100 : state.warmth / 3 * 100;
+  $('growthText').textContent = !hasPet ? '孵蛋進度 ' + state.warmth + '／3' : state.xp >= 14
+    ? '已進入成熟期。還可以繼續照顧牠。'
+    : '照顧 ' + state.xp + '／' + target + ' 次。下一階段：' + (target === 6 ? '成長期' : '成熟期') + '。';
+  canvas.setAttribute('aria-label', state.name + '在' + $('roomLabel').textContent + '，階段為' + stageName(state));
+  if (motionStart === null) draw(state);
+}
+
+const canvas = $('scene');
+const ctx = canvas.getContext('2d');
+let petArt = null;
+let petArtSource = null;
+
+function updateArt() {
+  const info = model?.pet;
+  if (!info || petArtSource === info.src) return;
+  petArtSource = info.src;
+  const image = new Image();
+  petArt = image;
+  image.onload = () => {
+    if (petArt === image && model && motionStart === null) draw(pet());
+  };
+  image.onerror = () => {
+    if (petArt !== image) return;
+    image.onerror = null;
+    if (info.fallback) image.src = info.fallback;
+  };
+  image.src = info.src;
+}
+
+function acceptModel(next) {
+  if (next?.classCode !== model?.classCode || next?.pet.code !== model?.pet.code) {
+    stopMotion();
+    room = null;
+    item = null;
+    message = '';
+    $('toolOptions').replaceChildren();
+  }
+  const beforeName = model?.state.name;
+  model = next;
+  updateArt();
+  if (model && beforeName !== model.state.name && document.activeElement !== $('nameInput')) {
+    $('nameInput').value = model.state.name;
+  }
+}
+function rect(x,y,w,h,color) { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); }
+function oval(x,y,rx,ry,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.fill();
+}
+function hill(x,y,w,h,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.quadraticCurveTo(x+w/2,y-h,x+w,y);
+  ctx.fill();
+}
+function grass() {
+  const sky = ctx.createLinearGradient(0,0,0,95);
+  sky.addColorStop(0,'#c6e4b7'); sky.addColorStop(1,'#f4edb7');
+  rect(0,0,240,122,sky);
+  oval(184,27,15,15,'#fae49a');
+  for (const [x,y] of [[20,27],[161,16],[199,45]]) {
+    rect(x,y+5,21,3,'#f9f7dd'); rect(x+5,y+2,12,5,'#f9f7dd'); rect(x+8,y,6,4,'#f9f7dd');
+  }
+  rect(0,67,240,55,'#a9c880');
+  hill(-19,70,140,44,'#93b77b'); hill(130,71,139,55,'#8fb176');
+  rect(0,73,240,49,'#b1cc87');
+  oval(120,104,66,17,'#c8d799');
+  for (const [x,y] of [[36,85],[49,103],[23,109],[72,91],[167,93],[201,101],[181,112],[219,81]]) {
+    rect(x,y,2,5,'#628850'); rect(x-2,y-2,6,3,'#f7ebad'); rect(x,y-3,2,2,'#efc975');
+  }
+}
+function drawEgg(state) {
+  oval(120,83,17,21,'#88714c'); oval(120,82,15,19,'#fff2c3');
+  oval(116,76,3,3,'#ddad76'); oval(126,88,3,3,'#ddad76');
+  if (state.warmth) {
+    rect(122,63,2,6,'#ae814f'); rect(118,68,5,2,'#ae814f');
+  }
+  if (state.warmth > 1) {
+    rect(117,70,2,5,'#ae814f'); rect(118,74,5,2,'#ae814f');
+  }
+}
+function drawPet(state,{x=120,y=103,angle=0,asleep=false,mouth=0,bodyScale=1}={}) {
+  const scale = (state.xp >= 14 ? 1.27 : state.xp >= 6 ? 1.12 : .95) * bodyScale;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  ctx.scale(scale,scale);
+  if (petArt?.complete && petArt.naturalWidth>0) {
+    const factor = Math.min(48/petArt.naturalWidth,55/petArt.naturalHeight);
+    const width = petArt.naturalWidth*factor;
+    const height = petArt.naturalHeight*factor;
+    ctx.drawImage(petArt,-width/2,-height,width,height);
+  } else {
+    glyph(model.pet.emoji,0,-25,42);
+  }
+  if (mouth>0) glyph('✦',18,-24,5+mouth);
+  if (asleep) glyph('💤',16,-42,8);
+  ctx.restore();
+}
+function line(x1,y1,x2,y2,color,width=1) {
+  ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
+}
+function outline(x,y,rx,ry,color) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.strokeStyle=color; ctx.lineWidth=1; ctx.stroke();
+}
+function glyph(icon,x,y,size) {
+  ctx.font = size + 'px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  ctx.fillStyle = '#30473d';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(icon,x,y);
+}
+function wall(top,floor,trim) {
+  rect(0,0,240,122,top); rect(0,80,240,42,floor); rect(0,78,240,3,trim);
+}
+function windowFrame(x,y,sky,frame) {
+  rect(x,y,43,35,frame); rect(x+3,y+3,37,29,sky);
+  rect(x+20,y+3,2,29,frame); rect(x+3,y+16,37,2,frame);
+  rect(x-2,y+33,47,3,frame);
+}
+function kitchen(state,p) {
+  wall('#ffe9c9','#e9bd94','#cf936f');
+  for (let x=5; x<240; x+=23) line(x,83,x-12,122,'#deb18e');
+  windowFrame(171,21,'#c7e6d9','#b27052');
+  rect(43,44,35,3,'#ae7153');
+  oval(53,39,5,5,'#e4a568'); oval(68,39,5,5,'#b96950');
+  oval(116,107,39,6,'#d1a27d');
+  const bite = item && p < .78 ? Math.abs(Math.sin(p*28))*2 : 0;
+  drawPet(state,{x:110,y:102+bite,angle:item && p < .78 ? .14 : 0,mouth:bite});
+  rect(139,94,5,22,'#9a684e'); rect(185,94,5,22,'#9a684e');
+  rect(132,91,64,6,'#af7657'); rect(131,90,66,2,'#ce946b');
+  oval(163,89,19,3.8,'#fdf2da'); oval(163,88.5,13,1.8,'#d9e5d5');
+  if (item && p < .78) {
+    const reach = Math.max(0, Math.min(1,(p-.22)/.37));
+    glyph(item.icon,163-39*reach,82-10*Math.sin(reach*Math.PI/2),16);
+    if (p > .57) glyph('✦',138,61,9);
+  } else if (item) {
+    if (reduceMotion.matches) glyph(item.icon,163,82,16);
+    glyph('💛',112,46,11);
+  }
+}
+function playground(state,p) {
+  grass();
+  for (let i=0;i<5;i++) {
+    rect(12+i*8,67,3,15,'#fff7db');
+    rect(10,71,37,2,'#fff7db'); rect(10,76,37,2,'#fff7db');
+  }
+  const playing = item && p < 1;
+  const bounce = playing ? Math.abs(Math.sin(p*Math.PI*3)) : 0;
+  const x = item?.id === 'ball' ? 120 + (playing ? Math.sin(p*2*Math.PI)*26 : 0) : 120;
+  oval(x,105,24,4,'#86a767');
+  drawPet(state,{x,y:103-bounce*12,angle:playing ? Math.sin(p*19)*.16 : 0});
+  if (item?.id === 'kite') {
+    const kiteX = 176 + (playing ? Math.sin(p*15)*10 : 0);
+    const kiteY = 42 - bounce*20;
+    line(x+14,85-bounce*12,kiteX,kiteY,'#646f62');
+    glyph('🪁',kiteX,kiteY,29);
+  } else {
+    const ballX = 163 + (playing ? Math.sin(p*10)*20 : 0);
+    oval(ballX,105,9,2.5,'#88a76a');
+    glyph('⚽',ballX,96-bounce*24,20);
+  }
+}
+function bathroom(state,p) {
+  wall('#d3f3ed','#a9dad4','#72ada9');
+  for (let x=0; x<240; x+=20) line(x,0,x,78,'#aee0da');
+  for (let y=17; y<78; y+=16) line(0,y,240,y,'#aee0da');
+  oval(178,35,13,16,'#70a39d'); oval(178,35,10,13,'#e7faf2');
+  oval(122,109,46,5,'#87c1bb');
+  rect(81,85,80,15,'#609899'); oval(121,99,40,9,'#609899');
+  oval(121,86,41,8,'#f2fcf5'); oval(121,87,36,6,'#81cdd2');
+  const scrubbing = item?.id === 'sponge' && p < 1;
+  const washing = item?.id === 'shower' && p < 1;
+  const sway = scrubbing ? Math.sin(p*25)*4 : 0;
+  drawPet(state,{x:119+sway/2,y:100,angle:sway*.035});
+  for (let i=0;i<8;i++) oval(88+i*9,89+(i%2)*2,6,4,'#ebfffa');
+  if (!washing) {
+    rect(156,58,5,26,'#5a878d'); rect(147,56,14,4,'#5a878d'); oval(147,60,6,3,'#5a878d');
+  }
+  if (washing) {
+    rect(155,54,5,28,'#5a878d'); rect(142,52,18,4,'#5a878d'); oval(142,56,6,3,'#5a878d');
+    for (let i=0;i<8;i++) {
+      const y=59+((p*85+i*5)%31);
+      line(139-i%3*4,y,136-i%3*4,y+4,'#40a9bc',1.3);
+    }
+  }
+  if (scrubbing) glyph('🧽',129+sway*2,85+Math.sin(p*22)*4,16);
+  else glyph('🧽',178,83,13);
+  if (item) {
+    for (let i=0;i<8;i++) {
+      const x=83+i*10+Math.sin(i+p*8)*4;
+      const y=77-((p*35+i*7)%30);
+      outline(x,y,2+i%3,2+i%3,'#f4fffa');
+    }
+  }
+}
+function bedroom(state,p) {
+  wall('#405477','#776887','#a68ca1');
+  windowFrame(166,18,'#263957','#cfbcd5');
+  oval(193,27,6,6,'#fff0b8'); oval(196,25,5,5,'#263957');
+  for (const [x,y] of [[173,27],[177,40],[199,41],[191,44]]) rect(x,y,1.7,1.7,'#e9e1af');
+  rect(159,87,24,25,'#a27978'); rect(168,79,3,8,'#efd4a0');
+  rect(165,74,9,5,'#f4deab'); oval(169,72,7,4,'#f3d589');
+  oval(109,109,56,6,'#5e546f');
+  rect(51,67,7,43,'#a37a79'); rect(144,81,7,29,'#a37a79');
+  rect(54,89,95,13,'#c39587'); rect(56,89,89,7,'#edd3df');
+  oval(77,83,17,7,'#fff1d5');
+  if (item && p >= .24) {
+    const breathing = p < 1 ? Math.sin(p*6*Math.PI)*1.4 : 0;
+    drawPet(state,{x:83,y:94+breathing,angle:-.16,asleep:true,bodyScale:.69});
+    rect(87,82,55,14,'#a194bd'); oval(113,82,27,6,'#a194bd');
+    rect(87,87,55,3,'#c6b9d7');
+    glyph('💤',105+(p < 1 ? p*14 : 10),62-(p < 1 ? p*17 : 14),12);
+  } else {
+    rect(96,86,47,10,'#a194bd'); rect(96,88,47,3,'#c6b9d7');
+    const step = item ? p/.24 : 0;
+    drawPet(state,{x:125-step*42,y:104-step*10,bodyScale:.79-step*.10,angle:-step*.16});
+  }
+}
+const drawRooms = { food:kitchen, joy:playground, clean:bathroom, energy:bedroom };
+function draw(state,progress=1) {
+  if (!ctx) return;
+  ctx.setTransform(3,0,0,3,0,0);
+  if (room) {
+    drawRooms[room](state,progress);
+    return;
+  }
+  grass();
+  oval(120,105,26,5,'#8bac68');
+  if (hatched(state)) drawPet(state);
+  else drawEgg(state);
+}
+
+$('warm').addEventListener('click', warmEgg);
+document.querySelectorAll('[data-care]').forEach(button => {
+  button.addEventListener('click', () => openRoom(button.dataset.care));
+});
+$('rename').addEventListener('submit', async event => {
+  event.preventDefault();
+  const input = $('nameInput');
+  const name = input.value.trim();
+  if (!name) {
+    input.focus();
+    return;
+  }
+  if (await perform({action:'rename',name})) {
+    input.value = pet().name;
+    message = '班寵改名為「' + pet().name + '」。';
+    render();
+  }
+});
+function refresh() {
+  if (pending || document.hidden) return;
+  const next = bridge?.read() || null;
+  if (JSON.stringify(next) === JSON.stringify(model)) return;
+  acceptModel(next);
+  render();
+}
+
+if (model) {
+  $('nameInput').value = pet().name;
+  updateArt();
+  setInterval(refresh,2500);
+  document.addEventListener('visibilitychange',refresh);
+}
+render();
+</script>
+</body>
+</html>
