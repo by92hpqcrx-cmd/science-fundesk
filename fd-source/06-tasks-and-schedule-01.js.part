@@ -163,6 +163,7 @@ function studentGroupIndex(sid){const i=layoutMap('lab').indexOf(sid);return i<0
 const redemptionRewards=[
  {id:'avatar-change',label:'更換頭像',cost:5},
  {id:'feeding-ticket',label:'餵食券',cost:1},
+ {id:'pet-care-ticket',label:'班寵照護券',cost:1},
  {id:'candy-one',label:'糖果一顆',cost:5},
  {id:'return-help',label:'老師幫忙還平板',cost:10},
  {id:'return-first',label:'優先還平板',cost:10},

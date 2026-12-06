@@ -74,6 +74,7 @@ progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
 <main id="game" hidden>
 <h1>班寵小屋</h1>
 <p class="intro">全班一起孵蛋、照顧小夥伴，看牠慢慢長大。</p>
+<p class="accessState" id="accessState" role="status"></p>
 <div class="columns">
   <section class="habitat" aria-labelledby="petName">
     <div class="scene">
@@ -108,7 +109,7 @@ progress[hidden],#eggControls[hidden],.actions[hidden]{display:none}
       <progress id="growthMeter" aria-labelledby="growthHeading" max="100"></progress>
       <p class="small" id="growthText"></p>
     </section>
-    <details class="card settings">
+    <details class="card settings" id="petSettings" hidden>
       <summary>班寵設定</summary>
       <form id="rename">
         <input id="nameInput" aria-label="班寵名字" maxlength="12" required>
@@ -150,11 +151,12 @@ let frame = null;
 const motionDuration = 2400;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const pet = () => model.state;
+const canCare = () => Boolean(model && (model.usable==='ticket' || model.usable==='teacher') && !model.blocked);
 const hatched = state => state.warmth >= 3;
 const stageName = state => !hatched(state) ? '蛋' : state.xp < 6 ? '幼寵' : state.xp < 14 ? '成長期' : '成熟期';
 
 async function perform(action) {
-  if (!model || model.blocked || pending) return null;
+  if (!canCare() || pending) return null;
   pending = true;
   render();
   try {
@@ -176,11 +178,11 @@ async function warmEgg() {
   const hasPet = hatched(pet());
   message = hasPet ? '蛋殼裂開了，小夥伴從裡面探出頭！' : '蛋在動了，再幫牠暖一暖。';
   render();
-  if (hasPet) document.querySelector('[data-care="food"]').focus();
+  if (hasPet && canCare()) document.querySelector('[data-care="food"]').focus();
 }
 
 function openRoom(id) {
-  if (!model || pending || !hatched(pet())) return;
+  if (!canCare() || pending || !hatched(pet())) return;
   stopMotion();
   room = id;
   item = null;
@@ -202,7 +204,7 @@ function openRoom(id) {
 }
 
 async function care(id, option) {
-  if (!model || room !== id || !hatched(pet()) || motionStart !== null || pending) return;
+  if (!canCare() || room !== id || !hatched(pet()) || motionStart !== null || pending) return;
   const previousStage = stageName(pet());
   const result = await perform({action:'care',careType:id,itemId:option.id});
   if (!result || room !== id) return;
@@ -238,7 +240,7 @@ function animate(now) {
 
 function updateTools() {
   for (const button of $('toolOptions').children) {
-    button.setAttribute('aria-disabled', String(motionStart !== null || pending || Boolean(model?.blocked)));
+    button.setAttribute('aria-disabled', String(motionStart !== null || pending || !canCare()));
     button.dataset.current = String(button.dataset.item === item?.id);
   }
 }
@@ -252,15 +254,21 @@ function render() {
   $('petName').textContent = state.name;
   $('stage').textContent = stageName(state);
   $('className').textContent = model.className;
-  $('warm').disabled = pending || model.blocked;
-  $('nameInput').disabled = pending || model.blocked;
-  $('rename').querySelector('button').disabled = pending || model.blocked;
+  const access = model.usable==='teacher' || model.usable==='ticket' ? model.usable : 'view';
+  const accessText = access==='teacher' ? '老師已解鎖，可不限次數照護。' : access==='ticket'
+    ? '班寵照護券已啟用，可照護一次。完成照護後才扣券。'
+    : '目前只能查看狀態。請從學生名片啟用班寵照護券，或在老師名片輸入密碼。';
+  if ($('accessState').textContent!==accessText) $('accessState').textContent = accessText;
+  $('warm').disabled = pending || !canCare();
+  $('petSettings').hidden = access!=='teacher';
+  $('nameInput').disabled = pending || access!=='teacher' || model.blocked;
+  $('rename').querySelector('button').disabled = $('nameInput').disabled;
   $('syncStatus').hidden = !model.blocked && !pending;
   $('syncStatus').textContent = model.blocked ? '雲端暫停同步，請回到 FunDesk 查看。'
     : pending ? '正在確認雲端進度…' : '';
-  $('eggControls').hidden = hasPet;
-  $('careControls').hidden = !hasPet;
-  $('toolPanel').hidden = !hasPet || !room;
+  $('eggControls').hidden = hasPet || access==='view';
+  $('careControls').hidden = !hasPet || access==='view';
+  $('toolPanel').hidden = !hasPet || !room || access==='view';
   $('roomLabel').textContent = room ? careTypes[room].room : '班寵小屋';
   updateTools();
   $('warm').textContent = '溫暖班寵蛋（' + state.warmth + '／3）';
@@ -274,7 +282,7 @@ function render() {
   const lowest = Object.keys(careTypes).sort((a,b) => state.stats[a] - state.stats[b])[0];
   $('message').textContent = message || (hasPet
     ? (state.stats[lowest] < 55 ? '來看看牠的' + careTypes[lowest].label + '吧！' : '班寵精神不錯，今天想怎麼陪牠？')
-    : '按 3 次「溫暖班寵蛋」，迎接這一班的小夥伴。');
+    : access==='view' ? '班寵還在蛋裡。' : '累計溫暖 3 次後，班寵就會孵化。');
   const target = state.xp < 6 ? 6 : 14;
   $('growthMeter').value = hasPet ? state.xp / target * 100 : state.warmth / 3 * 100;
   $('growthText').textContent = !hasPet ? '孵蛋進度 ' + state.warmth + '／3' : state.xp >= 14
@@ -522,6 +530,7 @@ document.querySelectorAll('[data-care]').forEach(button => {
 });
 $('rename').addEventListener('submit', async event => {
   event.preventDefault();
+  if (model?.usable!=='teacher') return;
   const input = $('nameInput');
   const name = input.value.trim();
   if (!name) {

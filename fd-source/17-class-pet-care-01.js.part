@@ -1,11 +1,25 @@
 
+const CLASS_PET_CARE_TICKET = 'pet-care-ticket';
+function classPetCareTicketBalance(code,sid) {
+  const entries = db.classes[code]?.points || [];
+  let balance = 0;
+  for (const entry of entries) {
+    if (entry.cancelled || String(entry.sid)!==String(sid)) continue;
+    if (entry.kind==='redemption' && entry.rewardId===CLASS_PET_CARE_TICKET) balance++;
+    if (entry.kind==='pet-care-ticket-used') balance--;
+  }
+  return Math.max(0,balance);
+}
+
 const classPetHouse = (() => {
   const dialog = $('fdClassPetDialog');
   const frame = $('fdClassPetFrame');
   let trigger = null;
-  if (!dialog || !frame) return {open(){},close(){}};
+  let authorization = null;
+  if (!dialog || !frame) return {open(){},close(){},reset(){},status(){},useTicket(){},unlockTeacher(){}};
   const rates = {food:3,joy:2,clean:2,energy:2};
   const gains = {food:28,joy:29,clean:30,energy:29};
+  const labels = {food:'食物',joy:'陪玩',clean:'清潔',energy:'休息'};
   const available = () => view==='classroom' && cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
 
   function project(saved,name,now) {
@@ -21,14 +35,48 @@ const classPetHouse = (() => {
     return state;
   }
 
-  function snapshot() {
-    if (!dialog.open || !available()) return null;
+  function access() {
+    if (!authorization || authorization.code!==cl) return 'view';
+    if (authorization.kind==='teacher') return 'teacher';
+    const pupil = db.classes[cl]?.students?.find(s=>String(s.id)===authorization.sid);
+    return pupil && classPetCareTicketBalance(cl,authorization.sid)>0 ? 'ticket' : 'view';
+  }
+
+  function status(now=Date.now()) {
+    if (!available()) return null;
     const pet = currentClassMascot(cl);
     const chosen = roomPetSelected(cl);
     if (chosen) pet.src = './class-pets/'+encodeURIComponent(chosen.id)+'.svg';
     pet.emoji = chosen?.emoji || ROOM_PETS.find(candidate=>candidate.id===pet.code)?.emoji || '🐾';
-    const state = project(db.classes[cl].classPetCare?.[pet.code],pet.name,Date.now());
-    return {classCode:cl,className:classDisplay(cl),pet,state,blocked:cloudBlocked};
+    const state = project(db.classes[cl].classPetCare?.[pet.code],pet.name,now);
+    const needs = state.warmth<3 ? [] : Object.keys(labels).filter(key=>state.stats[key]<55).map(key=>labels[key]);
+    return {classCode:cl,className:classDisplay(cl),pet,state,needs,usable:access(),blocked:cloudBlocked};
+  }
+
+  function snapshot() {
+    return dialog.open ? status() : null;
+  }
+
+  function useTicket(code,sid) {
+    const pupil = db.classes[code]?.students?.find(s=>String(s.id)===String(sid));
+    if (!available() || cloudBlocked || code!==cl || !pupil || classPetCareTicketBalance(code,sid)<1) return false;
+    authorization = {kind:'ticket',code,sid:String(sid)};
+    roomTicketStatus('🎟️ '+pupil.name+' 已啟用班寵照護券。請點班寵進入小屋。');
+    return true;
+  }
+
+  async function unlockTeacher() {
+    const code = cl;
+    if (!available() || cloudBlocked) return false;
+    const password = await askRoomPassword('輸入動態教室密碼');
+    if (password===null || !available() || cloudBlocked || cl!==code) return false;
+    if (password!==roomFeedingPassword()) {
+      alert('動態教室密碼不正確。');
+      return false;
+    }
+    authorization = {kind:'teacher',code};
+    roomTicketStatus('🔓 已解鎖老師班寵照護。請點班寵進入小屋。');
+    return true;
   }
 
   async function act({classCode,petCode,action,careType,itemId,name}) {
@@ -36,6 +84,9 @@ const classPetHouse = (() => {
     if (!model || cloudBlocked) return {ok:false,message:'雲端尚未同步，請回到 FunDesk 查看狀態。'};
     if (classCode!==model.classCode || petCode!==model.pet.code) {
       return {ok:false,message:'班級或班寵已更新，請重新選擇。'};
+    }
+    if (model.usable==='view' || (action==='rename' && model.usable!=='teacher')) {
+      return {ok:false,model,message:'目前只能查看班寵。請使用班寵照護券，或由老師輸入密碼解鎖。'};
     }
     const {state} = model;
     let improved = true;
@@ -58,7 +109,14 @@ const classPetHouse = (() => {
 
     if (improved) {
       const record = db.classes[classCode];
+      if (model.usable==='ticket') {
+        const {sid} = authorization;
+        if (!Array.isArray(record.points)) record.points = [];
+        record.points.push({id:uid(),sid,date:today(),delta:0,kind:'pet-care-ticket-used',petId:petCode,reason:'使用班寵照護券'});
+        authorization = null;
+      }
       record.classPetCare = {...record.classPetCare,[petCode]:state};
+      roomUpdatePetAppearance();
       await cloudQueueSave();
     }
     return {ok:!cloudBlocked,improved,model:snapshot(),message:'暫時無法確認雲端存檔，請回 FunDesk 查看同步狀態。'};
@@ -84,8 +142,15 @@ const classPetHouse = (() => {
       if (!available() || dialog.open) return;
       trigger = button;
       dialog.showModal();
-      frame.src = './fundesk-class-pet.html';
+      frame.src = './fundesk-class-pet.html?v=20261206-care-tickets';
     },
-    close
+    close,
+    reset() {
+      authorization = null;
+      close();
+    },
+    status,
+    useTicket,
+    unlockTeacher
   };
 })();

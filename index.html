@@ -221,24 +221,16 @@ body.roomFullscreen .roomHistoryList{max-height:70px}
 .roomPetPicker select{font:inherit;padding:7px 12px;border:1px solid #bad5bc;border-radius:9px;background:white;color:#345e4a}
 .roomPetPickerTip{font-size:11px;color:#67856b;font-weight:500}
 .roomPet{position:absolute;z-index:15;left:0;top:0;right:auto;bottom:auto;width:94px;height:112px;background:#ffffff90;border:2px solid #fff4b2;border-radius:22px;box-shadow:0 7px 22px #2d61443b;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;cursor:pointer;overflow:visible;touch-action:manipulation}
-.roomPet[hidden],.roomPetFull[hidden]{display:none!important}
- .roomPetImage{display:grid;place-items:center;font-size:45px;line-height:1;width:75px;height:75px;background-repeat:no-repeat;background-position:center;background-size:contain;transform:scale(var(--room-pet-grow,1));transition:transform 1s linear;transform-origin:center bottom;image-rendering:auto;pointer-events:none}
+.roomPet[hidden],.roomPet [hidden]{display:none!important}
+ .roomPetImage,.roomPetEgg{display:grid;place-items:center;font-size:45px;line-height:1;width:75px;height:75px;background-repeat:no-repeat;background-position:center;background-size:contain;image-rendering:auto;pointer-events:none}
 .roomPetName{font-weight:900;color:#315e46;background:#f3ffed;border-radius:6px;padding:2px 5px;font-size:13px}
-.roomPetCount{font-size:10px;color:#597868;margin-bottom:5px}
-.roomPetFull{position:absolute;top:-30px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffeb92;border:2px solid white;color:#9c5b1b;font-size:18px;font-weight:1000;border-radius:20px;padding:3px 12px;box-shadow:0 4px 9px #6e733b40;z-index:20}
-.roomPet.roomPetSelected,.roomPet.roomFoodTarget{outline:5px solid #ffd36b;outline-offset:5px;box-shadow:0 0 0 10px #fff4ac55;z-index:22}
-.roomPet.roomPetSelected .roomPetImage{filter:drop-shadow(0 0 7px #ffdc63)}
-.roomPet.roomJustFed .roomPetImage{animation:roomPetYum .4s ease 2}
-@keyframes roomPetYum{50%{transform:scale(calc(var(--room-pet-grow,1) * 1.12)) rotate(5deg)}}
-@media(max-width:700px){.roomPet{width:94px;height:112px}.roomPetImage{width:66px;height:66px}.roomPetName{font-size:10px}.roomPetFull{font-size:13px}.roomPetCount{font-size:9px}}
+@media(max-width:700px){.roomPet{width:94px;height:112px}.roomPetImage,.roomPetEgg{width:66px;height:66px}.roomPetName{font-size:10px}}
 body.roomFullscreen .roomPet{right:auto;bottom:auto}
 
 /* 班級寵物與學生使用同一個動態舞台，依舞台縮放、同速移動與碰撞。 */
 .movingRoomStage .roomPet{width:calc(188px * var(--room-avatar-scale,1));height:calc(224px * var(--room-avatar-scale,1));min-width:0;min-height:0;padding:0;display:flex;gap:0;background:transparent;border:0;box-shadow:none;will-change:transform;justify-content:center;touch-action:manipulation}
-.movingRoomStage .roomPetImage{width:calc(152px * var(--room-avatar-scale,1));height:calc(152px * var(--room-avatar-scale,1));font-size:calc(88px * var(--room-avatar-scale,1));flex:0 0 auto;background-repeat:no-repeat;border-radius:50%;background-color:#ffffffd9;border:3px solid white;box-shadow:0 3px 8px #31495a55;transform-origin:center center}
+.movingRoomStage .roomPetImage,.movingRoomStage .roomPetEgg{width:calc(152px * var(--room-avatar-scale,1));height:calc(152px * var(--room-avatar-scale,1));font-size:calc(88px * var(--room-avatar-scale,1));flex:0 0 auto;background-repeat:no-repeat;border-radius:50%;background-color:#ffffffd9;border:3px solid white;box-shadow:0 3px 8px #31495a55;transform-origin:center center}
 .movingRoomStage .roomPetName{font-size:clamp(8px,calc(12px * var(--room-avatar-scale,1)),12px);line-height:1.25;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;background:#fffffff0;border:1px solid #d5e4ef;border-radius:8px;padding:2px 4px}
-.movingRoomStage .roomPetCount{font-size:clamp(7px,calc(10px * var(--room-avatar-scale,1)),10px);white-space:nowrap;margin:0;background:#fff9d9dc;border-radius:6px;padding:1px 3px}
-.movingRoomStage .roomPetFull{top:-28px;left:50%;font-size:14px;z-index:30;pointer-events:none}
 
 /* 可換背景：原始室內教室版面不變；淡化只用白色疊層，不改動原始圖片。 */
 .roomPetPicker .roomSceneLabel{margin-left:auto;color:#547086;font-size:13px;font-weight:800}
@@ -356,12 +348,6 @@ body.roomFullscreen .roomPetPicker{flex-wrap:nowrap!important}
 body.roomFullscreen .movingRoomToolbar{display:none!important}
 body.roomFullscreen .roomPetPicker{flex:0 0 auto;margin-top:0;margin-bottom:6px}
 body.roomFullscreen .movingRoomPanel{gap:0}
-.roomPetProgress{position:absolute;top:-29px;left:50%;transform:translateX(-50%);width:130px;display:flex;align-items:center;gap:5px;padding:4px 6px;background:#f7fff1;border:1px solid #a9d79e;border-radius:12px;box-shadow:0 2px 7px #315b3838;z-index:18;pointer-events:none}
-.roomPetProgressBar{height:10px;min-width:0;flex:1;background:#dcebd9;border-radius:99px;overflow:hidden}
-.roomPetProgressBar>span{display:block;width:0;height:100%;background:linear-gradient(90deg,#8edc92,#45b36d);border-radius:inherit;transition:width .35s ease}
-.roomPetProgressText{font-size:11px;font-weight:900;white-space:nowrap;color:#225c37}
-.roomPetFull{top:-66px}
-@media(max-width:700px){.roomPetProgress{width:115px;top:-27px}.roomPetProgressText{font-size:10px}}
 
 .roomTicketCard{margin:12px 0;padding:12px;border:1px solid #aed4bf;border-radius:12px;background:#f4fff3}.roomTicketCard h3{margin:0 0 5px}.roomTicketCard strong{font-size:20px;color:#297047}.roomPetHistoryPanel{margin-top:12px;border-top:1px solid #cadccf;padding-top:8px}.roomPetHistoryPanel h4{margin:4px 0 8px;font-size:13px}
 
@@ -1830,8 +1816,8 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
 @media(max-width:730px){.shell>.main.compactDashboardMain>#homeFixedQuicklinks:not([hidden]){min-height:54px!important;padding:8px 12px!important}#homeFixedQuicklinks:not([hidden]) h2,#homeFixedQuicklinks:not([hidden]) h1,#homeFixedQuicklinks:not([hidden]) .movingRoomToolbar>strong{font-size:20px!important}}
 </style>
 <style>
-.roomPetTicketActions{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:5px}
-#roomPetTicketActions[hidden],#roomPetTicketFeed[hidden],#roomPetProgress[hidden],#roomPetCount[hidden]{display:none!important}
+.roomPetNeeds{position:absolute;z-index:3;top:0;right:0;max-width:10em;pointer-events:none;background:#fff4dc;color:#793b2d;border:1px solid #dcad8d;border-radius:8px;padding:2px 4px;font-size:clamp(10px,calc(13px * var(--room-avatar-scale,1)),13px);font-weight:850;line-height:1.25;text-align:right}
+.roomPetCry{position:absolute;z-index:2;top:49%;left:50%;width:48%;height:36%;object-fit:contain;transform:translate(-50%,-20%);pointer-events:none}
 #fdClassPetDialog{width:min(1000px,calc(100% - 20px));max-width:none;padding:0;border:1px solid #b4ccb8;border-radius:15px;color:#253b35;background:#f7faeb}
 #fdClassPetDialog::backdrop{background:#162921a0}
 #fdClassPetDialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px}
@@ -1880,5 +1866,5 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
   <header><strong id="fdClassPetTitle">班寵小屋</strong><button type="button" class="btn outline" autofocus>關閉</button></header>
   <iframe id="fdClassPetFrame" title="FunDesk 班寵小屋"></iframe>
 </dialog>
-<script src="./fd-modules/core.js?v=20261206-classroom-pet-house"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./qr-login.js?v=20261120-fix1"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
+<script src="./fd-modules/core.js?v=20261206-care-tickets"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./qr-login.js?v=20261120-fix1"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
 </body></html>
