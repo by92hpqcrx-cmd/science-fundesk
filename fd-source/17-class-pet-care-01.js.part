@@ -1,9 +1,11 @@
+
 (() => {
   'use strict';
   const entry = $('fdClassPetEntry');
   const dialog = $('fdClassPetDialog');
   const frame = $('fdClassPetFrame');
   const nav = $('nav');
+  if (!entry || !dialog || !frame || !nav) return;
   const rates = {food:3,joy:2,clean:2,energy:2};
   const gains = {food:28,joy:29,clean:30,energy:29};
   const available = () => cloudReady && accessCan('classroom') && activeCodes().includes(cl) && !!db.classes[cl];
@@ -89,3 +91,4 @@
   observer.observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});
   updateEntry();
 })();
+
