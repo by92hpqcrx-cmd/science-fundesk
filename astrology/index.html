@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151b35">
+<title>星座觀測站｜FunDesk</title>
+<link rel="icon" href="../fundesk-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="astronomy.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="../index.html"><img src="../fundesk-app-icon.svg" alt="" width="34" height="34">FunDesk</a>
+    <a class="back" href="../index.html">← 返回首頁</a>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <h1 id="title">星座<span>觀測站</span></h1>
+      <p>從你的出生日期，看看太陽、月亮與上升星座。</p>
+      <a href="#birth-form" class="hero-link">開始探索 <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="wheel" id="wheel"><div class="wheel-center">✦</div></div>
+      <img src="../class-pets/rabbit.webp" width="230" height="230" alt="">
+    </div>
+  </section>
+
+  <div class="dashboard">
+    <form class="surface form-panel" id="birth-form" aria-labelledby="form-title">
+      <h2 id="form-title">你的出生資料</h2>
+      <p class="intro">輸入西元生日即可查詢。補上時間與地點，看看完整結果。</p>
+
+      <label for="birth-date">西元生日 <span class="required">必填</span></label>
+      <input id="birth-date" type="date" min="1900-01-01" required aria-describedby="date-hint">
+      <p class="field-hint" id="date-hint">可查詢西元 1900 年起的生日。</p>
+
+      <label for="birth-time">出生時間</label>
+      <input id="birth-time" type="time" aria-describedby="time-hint">
+      <p class="field-hint" id="time-hint">填當地時間。不確定可留空。</p>
+
+      <label for="birth-place">出生地點</label>
+      <select id="birth-place" aria-describedby="place-hint">
+        <option value="">未選擇（以臺灣時區查詢）</option>
+        <optgroup label="臺灣縣市" id="taiwan-places"></optgroup>
+        <option value="custom">自訂經緯度與時差</option>
+      </select>
+      <p class="field-hint" id="place-hint">上升星座需要出生時間和地點。縣市以市區座標估算。</p>
+
+      <fieldset id="custom-place" hidden>
+        <legend>自訂出生地</legend>
+        <div class="coordinate-fields">
+          <label for="latitude">緯度（北正南負，可留空）<input id="latitude" type="number" inputmode="decimal" min="-89.999" max="89.999" step="any" placeholder="25.03" data-custom></label>
+          <label for="longitude">經度（東正西負，可留空）<input id="longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="121.57" data-custom></label>
+        </div>
+        <label for="utc-offset">出生當時與 UTC 的時差（小時）</label>
+        <input id="utc-offset" type="number" inputmode="decimal" min="-12" max="14" step="any" placeholder="8" data-custom>
+        <p class="field-hint">例如臺灣通常填 8。若當時採行夏令時間，請填當時的實際時差。</p>
+      </fieldset>
+
+      <div class="actions">
+        <button class="primary" type="submit">查看我的星座 <span aria-hidden="true">✦</span></button>
+        <button class="secondary" type="button" id="load-example">試用範例</button>
+      </div>
+      <p class="field-hint form-error" id="form-error" role="alert" hidden></p>
+      <p class="privacy">資料只在此頁計算，不會上傳或儲存。</p>
+    </form>
+
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <h2 id="results-title" tabindex="-1">你的三個星座</h2>
+        <p id="reading-summary" role="status">輸入生日後，這裡會顯示你的星座。</p>
+      </div>
+      <div class="result-cards" id="result-cards"></div>
+      <div class="surface lucky" id="lucky">
+        <h3>幸運小物</h3>
+        <dl>
+          <div><dt>幸運物</dt><dd id="lucky-item">—</dd></div>
+          <div><dt>幸運色</dt><dd><span id="lucky-swatch" hidden></span><span id="lucky-color">—</span></dd></div>
+          <div><dt>幸運數字</dt><dd id="lucky-number">—</dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <footer>採用西洋占星的熱帶黃道。星位為近似值，個性與幸運提示供娛樂參考。</footer>
+</main>
+</body>
+</html>
