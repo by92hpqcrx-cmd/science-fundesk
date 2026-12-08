@@ -185,15 +185,31 @@ legend { padding: 0 4px; color: var(--berry); font-size: .85rem; }
   font: 25px/1 "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
 }
 .sign-meaning { margin-top: 4px; color: var(--accent); font-size: .82rem; }
-.idol-match {
-  margin-top: 8px;
+.people-match {
+  margin-top: 9px;
   padding-top: 8px;
   border-top: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
   color: var(--muted);
   font-size: .8rem;
-  overflow-wrap: anywhere;
 }
-.idol-match a, .idol-name a { color: var(--berry); font-weight: 750; text-underline-offset: .15em; }
+.match-person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--berry);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-underline-offset: .15em;
+}
+.person-photo { display: block; object-fit: cover; object-position: center 30%; }
+.match-person .person-photo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
 .sign-name { color: var(--text); font-weight: 750; font-size: 1.1rem; overflow-wrap: anywhere; }
 .sign-copy { color: var(--muted); margin-top: 4px; font-size: .85rem; }
 .lucky { margin-bottom: 12px; padding: 14px 16px; border-color: #e6b5d3; background: linear-gradient(125deg, #fff2dc, #fff5fb 55%, #fffdfd); }
@@ -206,34 +222,45 @@ legend { padding: 0 4px; color: var(--berry); font-size: .85rem; }
 .lucky dt { font-size: .79rem; color: var(--muted); }
 .lucky dd { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 750; overflow-wrap: anywhere; }
 .lucky-swatch { width: 11px; height: 11px; border-radius: 50%; background: var(--swatch); flex: none; }
-.idol-catalog { margin-top: 20px; padding: 0 16px 0; }
-.idol-catalog summary {
+.people-catalog { margin-top: 20px; padding-inline: 16px; }
+.people-catalog summary {
   padding-block: 12px;
   color: var(--berry);
   font-size: 1rem;
   font-weight: 750;
   cursor: pointer;
 }
-.idol-intro { color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
-.idol-grid {
+.people-intro { color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+.people-grid {
   list-style: none;
-  margin: 0 0 16px;
+  margin: 0 0 13px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.idol-grid li {
+.people-grid li {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 15px;
   background: #fbf5ff;
-  padding: 9px;
-  overflow-wrap: anywhere;
+  padding: 12px;
 }
-.idol-grid h3 { font-size: .83rem; }
-.idol-name { margin-block: 2px; }
-.idol-group, .idol-grid time { color: var(--muted); font-size: .76rem; }
+.people-grid h3 { font-size: 1rem; margin-bottom: 7px; color: var(--berry); }
+.catalog-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.catalog-person { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.catalog-person .person-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 6;
+  border-radius: 8px;
+  background-color: #f1e4f6;
+}
+.catalog-person figcaption { padding-top: 5px; }
+.person-kind { color: var(--muted); font-size: .73rem; }
+.person-name { display: block; color: var(--berry); font-weight: 750; text-underline-offset: .15em; }
+.catalog-person p, .catalog-person time { color: var(--muted); font-size: .77rem; }
+.catalog-person .photo-credit { margin-top: 4px; font-size: .7rem; }
 footer { padding-block: 22px; color: var(--muted); font-size: .8rem; text-align: center; }
 @media (max-width: 880px) {
   .dashboard { grid-template-columns: 1fr; gap: 20px; }
@@ -242,7 +269,7 @@ footer { padding-block: 22px; color: var(--muted); font-size: .8rem; text-align:
   .hero-art { min-height: 220px; }
 }
 @media (max-width: 680px) {
-  .idol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { grid-template-columns: 1fr; gap: 8px; margin-top: 14px; padding: 18px; border-radius: 18px; }
   h1 { font-size: clamp(2rem, 10.5vw, 2.6rem); }
   .hero p { margin-block: 8px 12px; font-size: .93rem; }
@@ -253,9 +280,9 @@ footer { padding-block: 22px; color: var(--muted); font-size: .8rem; text-align:
 @media (max-width: 520px) {
   .top-inner, main { width: calc(100% - 28px); }
   .top-inner { min-height: 55px; }
-  .result-cards { grid-template-columns: 1fr; }
+  .result-cards, .people-grid { grid-template-columns: 1fr; }
   .result-card { min-height: 0; display: grid; grid-template-columns: 45px minmax(0, 1fr); gap: 3px 12px; }
   .result-symbol { margin: 0; grid-row: 1 / span 4; grid-column: 1; }
-  .result-card h3, .sign-meaning, .sign-name, .sign-copy, .idol-match { grid-column: 2; }
+  .result-card h3, .sign-meaning, .sign-name, .sign-copy, .people-match { grid-column: 2; }
   .sign-copy { margin-top: 0; }
 }
