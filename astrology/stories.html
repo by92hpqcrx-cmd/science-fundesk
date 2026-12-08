@@ -253,6 +253,7 @@ footer a { color: #8964bd; }
     -webkit-print-color-adjust: exact;
   }
 }
+.read-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}.scene{position:relative;overflow:hidden}.scene img{display:block;width:100%;border-radius:18px}.scene small{display:block;font-size:14px}.all-relations{background:white;border-radius:24px;padding:24px;margin:20px 0}@media print{.read-controls,.all-relations{display:none}}
 </style>
 </head>
 
@@ -287,7 +288,7 @@ footer a { color: #8964bd; }
 
 <div id="zodiacGrid" class="zodiac-grid"></div>
 
-<div id="storyArea"></div>
+<div id="storyArea"></div><details class="all-relations"><summary>🌟 十三星座人物總關係圖</summary><div id="allRelations"></div></details>
 
 </main>
 
@@ -751,6 +752,7 @@ function storyHTML(z, i, printing = false) {
       </div>
 
       <div class="scene">${z.scene}</div>
+      ${printing ? "" : '<div class="read-controls"><button onclick="readStory()">🔊 朗讀故事</button><button onclick="stopReading()">⏹ 停止朗讀</button></div>'}
 
       <h3>📖 星座神話故事</h3>
 
@@ -798,6 +800,7 @@ function storyHTML(z, i, printing = false) {
 }
 
 function showStory(i, scroll = true) {
+  stopReading();
   currentIndex = i;
   renderGrid();
 
@@ -817,6 +820,9 @@ function printStories() {
   window.print();
 }
 
+function stopReading(){if("speechSynthesis" in window) window.speechSynthesis.cancel();}
+function readStory(){if(!("speechSynthesis" in window)){alert("此瀏覽器不支援語音朗讀");return;}stopReading();const z=zodiac[currentIndex];const u=new SpeechSynthesisUtterance(z.name+"。"+z.title+"。"+z.story);u.lang="zh-TW";u.rate=0.85;window.speechSynthesis.speak(u);}
+document.getElementById("allRelations").innerHTML=zodiac.map(z=>'<h3>'+z.symbol+' '+z.name+'</h3>'+z.relations.map(r=>'<div class="relation-row"><div class="person">'+r[0]+'</div><div class="arrow">'+r[1]+'<div class="arrow-line">⟶</div></div><div class="person">'+r[2]+'</div></div>').join("")).join("");
 showStory(0, false);
 
 </script>
