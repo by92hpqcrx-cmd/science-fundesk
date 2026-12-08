@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#151b35">
+<meta name="theme-color" content="#fff2f7">
 <title>星座觀測站｜FunDesk</title>
 <link rel="icon" href="../fundesk-app-icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261208-pastel">
 <script src="astronomy.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=20261208-pastel" defer></script>
 </head>
 <body>
 <header class="top">
@@ -26,7 +26,11 @@
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="wheel" id="wheel"><div class="wheel-center">✦</div></div>
-      <img src="../class-pets/rabbit.webp" width="230" height="230" alt="">
+      <img class="pet pet-panda" src="../class-pets/panda.webp" width="230" height="230" alt="">
+      <img class="pet pet-bear" src="../class-pets/bear.webp" width="230" height="230" alt="">
+      <img class="pet pet-dino" src="../class-pets/dino.webp" width="230" height="230" alt="">
+      <img class="pet pet-cat" src="../class-pets/cat.webp" width="230" height="230" alt="">
+      <img class="pet pet-rabbit" src="../class-pets/rabbit.webp" width="230" height="230" alt="">
     </div>
   </section>
 
@@ -75,17 +79,25 @@
         <h2 id="results-title" tabindex="-1">你的三個星座</h2>
         <p id="reading-summary" role="status">輸入生日後，這裡會顯示你的星座。</p>
       </div>
+      <section class="surface lucky" aria-labelledby="lucky-title">
+        <h3 id="lucky-title">幸運物、幸運色與數字</h3>
+        <p id="lucky-hint" class="lucky-hint">輸入生日並查看結果，就會顯示依太陽星座提供的幸運提示。</p>
+        <div id="lucky-readings"></div>
+      </section>
       <div class="result-cards" id="result-cards"></div>
-      <div class="surface lucky" id="lucky">
-        <h3>幸運小物</h3>
-        <dl>
-          <div><dt>幸運物</dt><dd id="lucky-item">—</dd></div>
-          <div><dt>幸運色</dt><dd><span id="lucky-swatch" hidden></span><span id="lucky-color">—</span></dd></div>
-          <div><dt>幸運數字</dt><dd id="lucky-number">—</dd></div>
-        </dl>
-      </div>
     </section>
   </div>
+
+  <template id="lucky-reading">
+    <div class="lucky-reading">
+      <h4 class="lucky-sign"></h4>
+      <dl>
+        <div><dt>幸運物</dt><dd class="lucky-item"></dd></div>
+        <div><dt>幸運色</dt><dd><span class="lucky-swatch" aria-hidden="true"></span><span class="lucky-color"></span></dd></div>
+        <div><dt>幸運數字</dt><dd class="lucky-number"></dd></div>
+      </dl>
+    </div>
+  </template>
 
   <footer>採用西洋占星的熱帶黃道。星位為近似值，個性與幸運提示供娛樂參考。</footer>
 </main>

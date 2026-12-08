@@ -114,7 +114,7 @@ function resultCard(category, index, options, hint) {
   card.innerHTML = '<h3></h3><div class="result-symbol" aria-hidden="true"></div><p class="sign-name"></p><p class="sign-copy"></p>';
   card.querySelector("h3").textContent = category.title;
   const sign = options.length === 1 ? signs[options[0]] : null;
-  card.querySelector(".result-symbol").textContent = (sign?.[0] ?? category.icon) + "\uFE0E";
+  card.querySelector(".result-symbol").textContent = sign ? sign[0] + "\uFE0E" : category.icon;
   card.querySelector(".sign-name").textContent = options.length
     ? options.map(option => signs[option][1]).join("／")
     : "待查詢";
@@ -126,13 +126,26 @@ function renderResults(options, hints) {
   get("result-cards").replaceChildren(...categories.map((category, index) =>
     resultCard(category, index, options[index], hints[index] || category.description)
   ));
-  const [sun] = options;
-  const sign = sun.length === 1 ? signs[sun[0]] : null;
-  get("lucky-item").textContent = sign?.[5] ?? "—";
-  get("lucky-color").textContent = sign?.[6] ?? "—";
-  get("lucky-number").textContent = sign?.[8] ?? "—";
-  get("lucky-swatch").hidden = !sign;
-  if (sign) get("lucky-swatch").style.setProperty("--swatch", sign[7]);
+  renderLuckyReadings(options[0]);
+}
+
+function renderLuckyReadings(sunOptions) {
+  const hint = get("lucky-hint");
+  hint.hidden = sunOptions.length === 1;
+  hint.textContent = sunOptions.length > 1
+    ? "生日接近太陽星座交界，兩個星座的幸運提示都列在下方。"
+    : "輸入生日並查看結果，就會顯示依太陽星座提供的幸運提示。";
+  const template = get("lucky-reading");
+  get("lucky-readings").replaceChildren(...sunOptions.map(index => {
+    const sign = signs[index];
+    const reading = template.content.cloneNode(true);
+    reading.querySelector(".lucky-sign").textContent = sign[1];
+    reading.querySelector(".lucky-item").textContent = sign[5];
+    reading.querySelector(".lucky-color").textContent = sign[6];
+    reading.querySelector(".lucky-swatch").style.setProperty("--swatch", sign[7]);
+    reading.querySelector(".lucky-number").textContent = sign[8];
+    return reading;
+  }));
 }
 
 function boundaryHint(time, range) {
