@@ -1,0 +1,825 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十三星座故事館 | FunDesk</title>
+
+<style>
+:root {
+  --purple: #8964bd;
+  --pink: #ffe2ed;
+  --ink: #51445f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: linear-gradient(135deg,
+    #fff0f6, #eef4ff, #fff9df);
+  min-height: 100vh;
+  line-height: 1.9;
+}
+
+header {
+  text-align: center;
+  padding: 35px 20px;
+  background: #ffffff99;
+  border-bottom: 3px dashed #e4c9f5;
+}
+
+h1 {
+  color: #8964bd;
+  font-size: clamp(28px, 5vw, 44px);
+  margin: 12px 0;
+}
+
+h2, h3 { color: #8964bd; }
+
+.subtitle { color: #8d779f; }
+
+.pets {
+  font-size: 42px;
+  letter-spacing: 12px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+button, .back {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 20px;
+  padding: 12px 20px;
+  font-size: 16px;
+  color: #68478f;
+  background: #eee3ff;
+  text-decoration: none;
+  transition: .2s;
+}
+
+button:hover, .back:hover {
+  transform: translateY(-3px);
+  background: #e3d1ff;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px;
+}
+
+.zodiac-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(125px, 1fr));
+  gap: 15px;
+  margin: 25px 0;
+}
+
+.zodiac-card {
+  border: 2px solid white;
+  border-radius: 22px;
+  padding: 18px 8px;
+  box-shadow: 0 5px 15px #9e81ba18;
+  text-align: center;
+}
+
+.zodiac-card.active {
+  border-color: #a37bd5;
+  box-shadow: 0 0 0 3px #e8d8ff;
+}
+
+.symbol {
+  font-size: 44px;
+  display: block;
+  line-height: 1.3;
+}
+
+.english {
+  display: block;
+  font-size: 12px;
+  color: #82758e;
+}
+
+.story {
+  background: white;
+  border-radius: 28px;
+  padding: 30px;
+  box-shadow: 0 8px 25px #8264a51a;
+  margin-bottom: 25px;
+}
+
+.story-heading {
+  text-align: center;
+}
+
+.story-heading .symbol {
+  font-size: 85px;
+  color: #9874cb;
+}
+
+.scene {
+  text-align: center;
+  background: linear-gradient(
+    135deg, #fff0f5, #edf0ff);
+  border-radius: 24px;
+  padding: 25px;
+  font-size: clamp(35px, 7vw, 65px);
+  margin: 20px 0;
+}
+
+.story-text {
+  font-size: 19px;
+  text-align: justify;
+}
+
+.relationship {
+  background: #faf6ff;
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.relation-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.person {
+  background: white;
+  border: 2px solid #d9c2f4;
+  border-radius: 16px;
+  padding: 12px;
+  flex: 1;
+  text-align: center;
+  font-weight: bold;
+}
+
+.arrow {
+  min-width: 85px;
+  color: #9471be;
+  text-align: center;
+  font-size: 14px;
+}
+
+.arrow-line {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.meaning, .science, .traits {
+  padding: 18px;
+  margin-top: 20px;
+  border-radius: 18px;
+}
+
+.meaning { background: #fff3d6; }
+.science { background: #e6f5ff; }
+.traits { background: #e8f7ed; }
+
+.navigation {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 25px;
+  gap: 10px;
+}
+
+.notice {
+  background: #ffffffbb;
+  border-radius: 18px;
+  padding: 18px;
+}
+
+footer {
+  text-align: center;
+  color: #85768e;
+  padding: 30px;
+  font-size: 14px;
+}
+
+footer a { color: #8964bd; }
+
+#printArea { display: none; }
+
+@media(max-width: 600px) {
+  main { padding: 12px; }
+  .story { padding: 18px; }
+  .story-text { font-size: 17px; }
+  .person { font-size: 14px; padding: 8px; }
+  .arrow { min-width: 60px; font-size: 12px; }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  body { background: white; }
+  header, main, footer { display: none; }
+  #printArea { display: block; }
+  .story {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    break-after: page;
+  }
+  .story:last-child { break-after: auto; }
+  .story-text { font-size: 13pt; }
+  .scene { font-size: 36px; padding: 8px; }
+  .story-heading .symbol { font-size: 45px; }
+  .navigation { display: none; }
+  .relation-row { break-inside: avoid; }
+  .relationship, .meaning, .science, .traits {
+    break-inside: avoid;
+    padding: 10px;
+    margin-top: 10px;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="pets">🐰 🐱 🐹 🐻 🦊</div>
+  <h1>✨ 十三星座故事館 ✨</h1>
+  <p class="subtitle">
+    跟著班寵穿越時空，探索星空中的神話傳說！
+  </p>
+  <div class="toolbar">
+    <a class="back" href="index.html">
+      🏠 返回星座觀測站
+    </a>
+    <button onclick="printStories()">
+      🖨️ 列印全部故事
+    </button>
+  </div>
+</header>
+
+<main>
+
+<div class="notice">
+  🌟 你知道嗎？從現代天文學的角度來看，
+  太陽一年中會經過十三個星座，
+  其中還包括神祕的蛇夫座！
+  傳統占星學則使用十二個等分星宮。
+</div>
+
+<h2>🌈 選擇你想閱讀的星座</h2>
+
+<div id="zodiacGrid" class="zodiac-grid"></div>
+
+<div id="storyArea"></div>
+
+</main>
+
+<div id="printArea"></div>
+
+<footer>
+  <p>🌙 FunDesk 星空探索教室 🌙</p>
+  <p>神話故事是人類文化中的想像與傳說，
+  星座性格分析並非經科學證實的個性判斷方式。</p>
+  <p>
+    故事依據兩集影片逐字稿改編：
+    <a href="https://www.youtube.com/watch?v=WJ6WeAmDZ2E"
+       target="_blank" rel="noopener">第一集</a>
+    ｜
+    <a href="https://www.youtube.com/watch?v=eUyzB5hsuVM"
+       target="_blank" rel="noopener">第二集</a>
+  </p>
+</footer>
+
+<script>
+
+const zodiac = [
+
+{
+name: "牡羊座",
+en: "Aries",
+symbol: "♈",
+color: "#ffe3e3",
+title: "飛天金羊與金羊毛",
+scene: "👑 ☁️ 🐏 🌊 🐉",
+story: `很久以前，國王阿塔瑪斯與涅斐勒生下了兩個孩子，佛里克索斯與赫勒。原本幸福的家庭，卻因國王另娶伊諾而發生改變。
+
+伊諾十分嫉妒這兩個孩子，甚至計畫傷害他們。涅斐勒得知消息後，焦急地向天神祈求幫助。
+
+天神派來一隻擁有金色羊毛、能夠飛翔的神羊，載著兩個孩子逃離危險。可惜赫勒在飛行途中不慎墜入大海，只有佛里克索斯平安抵達科爾基斯。
+
+為了感謝金羊的救命之恩，他將金羊奉獻給宙斯，並將珍貴的金羊毛掛在神樹上，由巨龍守護。
+
+宙斯為了紀念金羊，將牠的身影留在星空中，成為牡羊座。`,
+relations: [
+["阿塔瑪斯","父親","佛里克索斯、赫勒"],
+["涅斐勒","母親","佛里克索斯、赫勒"],
+["伊諾","迫害","兩個孩子"],
+["飛天金羊","救援","兩個孩子"],
+["宙斯","紀念","飛天金羊"]
+],
+meaning: "勇敢面對困難，並伸出援手保護需要幫助的人。",
+traits: "勇敢、熱情、積極、富有正義感。",
+science: "牡羊座是黃道上的星座之一，其代表亮星包括婁宿三。"
+},
+
+{
+name: "金牛座",
+en: "Taurus",
+symbol: "♉",
+color: "#fff0ce",
+title: "宙斯與白色神牛",
+scene: "👑 🐂 🌊 🏝️",
+story: `腓尼基有一位美麗的公主，名叫歐羅巴。宙斯被她吸引，於是變成一隻美麗而強壯的白牛，出現在公主面前。
+
+歐羅巴見白牛十分溫馴，便好奇地坐上牛背。沒想到白牛突然奔跑，穿越大海，將公主帶到了克里特島。
+
+抵達島上後，宙斯才表明自己的身分。後來歐羅巴生下三個孩子，其中一位就是克里特國王米諾斯。
+
+這隻白牛成為金牛座的神話形象。
+
+另一個來自美索不達米亞的傳說，則描述女神伊絲塔派出神聖公牛，與英雄吉爾伽美什對抗。`,
+relations: [
+["宙斯","化身","白牛"],
+["白牛","帶往克里特島","歐羅巴"],
+["歐羅巴","母親","米諾斯"],
+["伊絲塔","派遣","天之公牛"]
+],
+meaning: "真正值得信賴的人，應尊重別人的意願與選擇。",
+traits: "穩重、耐心、踏實、喜愛美好事物。",
+science: "金牛座的畢宿五呈橙紅色，昴宿星團也位於金牛座。"
+},
+
+{
+name: "雙子座",
+en: "Gemini",
+symbol: "♊",
+color: "#e5f5df",
+title: "永不分離的雙胞胎",
+scene: "🦢 👑 👬 ⭐ ⭐",
+story: `斯巴達王后麗達有一對感情非常好的雙胞胎兄弟，卡斯托與波魯克斯。
+
+卡斯托是凡人，波魯克斯則擁有宙斯的神族血統，因此具有不死的能力。
+
+兩兄弟從小形影不離，一起旅行、探險，經歷許多挑戰。
+
+有一天，卡斯托意外失去了生命。波魯克斯悲痛不已，向宙斯祈求讓弟弟回來。
+
+宙斯告訴他，如果想讓兄弟重新團聚，就必須分享自己的不死能力。
+
+波魯克斯毫不猶豫地答應了。他寧願與兄弟輪流生活於天界和冥界，也不願獨自享有永恆的生命。
+
+宙斯被兄弟之情感動，將兩人升上天空，成為雙子座。`,
+relations: [
+["麗達","母親","卡斯托、波魯克斯"],
+["宙斯","父親","波魯克斯"],
+["卡斯托","兄弟","波魯克斯"],
+["波魯克斯","分享神力","卡斯托"],
+["宙斯","紀念","雙胞胎兄弟"]
+],
+meaning: "珍貴的感情來自陪伴、分享與互相扶持。",
+traits: "好奇、靈活、善於溝通、喜歡探索。",
+science: "北河二與北河三是雙子座的兩顆代表亮星。"
+},
+
+{
+name: "巨蟹座",
+en: "Cancer",
+symbol: "♋",
+color: "#e4efff",
+title: "忠心勇敢的大螃蟹",
+scene: "👑 🦀 🐍 💪",
+story: `希臘英雄海克力斯是宙斯的兒子。天后希拉因為對宙斯不滿，經常設法為難海克力斯。
+
+海克力斯必須完成十二項艱難的試煉，其中一項是打敗九頭蛇海德拉。
+
+這隻怪物非常難以對付，因為每當一顆頭被砍下，就會長出新的頭。
+
+就在戰鬥進行時，希拉派出一隻大螃蟹，希望牠能干擾海克力斯。
+
+螃蟹勇敢地夾住海克力斯的腳，卻不幸在戰鬥中失去了生命。
+
+希拉感念螃蟹忠心完成任務，便將牠升上天空，成為巨蟹座。`,
+relations: [
+["宙斯","父親","海克力斯"],
+["希拉","派遣","大螃蟹"],
+["大螃蟹","干擾","海克力斯"],
+["海克力斯","對抗","九頭蛇"],
+["希拉","紀念","大螃蟹"]
+],
+meaning: "忠誠與責任感很重要，但也要判斷任務是否正確。",
+traits: "重感情、忠誠、細膩、具有保護心。",
+science: "巨蟹座內有著名的蜂巢星團 M44。"
+},
+
+{
+name: "獅子座",
+en: "Leo",
+symbol: "♌",
+color: "#ffe8c7",
+title: "刀槍不入的涅墨亞獅子",
+scene: "🦁 🛡️ 💪 👑",
+story: `海克力斯的十二項試煉中，有一項是打敗住在涅墨亞地區的巨大獅子。
+
+這頭獅子的毛皮堅硬無比，一般武器根本無法傷害牠。
+
+海克力斯嘗試使用武器，卻發現完全沒有效果。於是他改變策略，放下武器，憑藉自己的力量制服獅子。
+
+後來，他利用獅子自己的利爪取下毛皮，將它製成保護自己的戰袍。
+
+宙斯為了紀念這頭獅子的勇猛，將牠升上天空。
+
+從此，獅子座便成為星空中威風凜凜的存在。`,
+relations: [
+["宙斯","父親","海克力斯"],
+["海克力斯","試煉對手","涅墨亞獅子"],
+["涅墨亞獅子","毛皮成為","英雄戰袍"],
+["宙斯","紀念","涅墨亞獅子"]
+],
+meaning: "面對困難時，除了勇氣，也需要智慧與改變策略的能力。",
+traits: "自信、勇敢、熱情、具有領袖氣質。",
+science: "獅子座的代表亮星軒轅十四，是春季星空的重要亮星。"
+},
+
+{
+name: "處女座",
+en: "Virgo",
+symbol: "♍",
+color: "#e9f5dc",
+title: "大地女神與四季的誕生",
+scene: "🌾 👩 👧 🌸 ❄️",
+story: `農業女神狄蜜特負責照顧大地與農作物。她最珍愛的人，就是女兒泊瑟芬。
+
+有一天，泊瑟芬正在田野中採花，冥王黑帝斯突然出現，將她帶往冥界。
+
+失去女兒的狄蜜特非常悲傷，再也無心照顧大地。農作物逐漸枯萎，人類面臨嚴重的飢荒。
+
+眾神發現情況不妙，於是請宙斯出面協調。
+
+最後，泊瑟芬每年可以回到人間與母親團聚一段時間，其餘時間則返回冥界。
+
+當母女團聚時，大地充滿生機；當女兒離開時，大地便逐漸寒冷。
+
+古希臘人用這個故事解釋四季的變化，並將農業女神與處女座連結在一起。`,
+relations: [
+["狄蜜特","母親","泊瑟芬"],
+["黑帝斯","擄走","泊瑟芬"],
+["宙斯","協調","黑帝斯"],
+["泊瑟芬","每年團聚","狄蜜特"]
+],
+meaning: "關愛、陪伴與奉獻，是維繫家庭的重要力量。",
+traits: "細心、認真、善於規劃、追求完善。",
+science: "處女座的角宿一是春季大三角的成員。四季實際上源於地軸傾斜及地球公轉。"
+},
+
+{
+name: "天秤座",
+en: "Libra",
+symbol: "♎",
+color: "#f0e4ff",
+title: "正義女神的公平天秤",
+scene: "👸 ⚖️ 🕊️ ✨",
+story: `宙斯與法則女神泰美斯的女兒阿斯特賴雅，是一位重視公平的女神。
+
+她手持天秤，在人間維護正義。每當有人受到不公平的對待，她便希望讓事情重新恢復平衡。
+
+然而，人類逐漸變得貪婪，欺騙與戰爭也越來越多。
+
+阿斯特賴雅發現，單靠自己的力量已經無法阻止所有不公平的事情，於是失望地離開人間，升上天空。
+
+傳說她成為天秤座，提醒人們永遠不要忘記公平與正義。
+
+另一個版本則認為，女神成為處女座，而她手中的天秤成為天秤座。`,
+relations: [
+["宙斯、泰美斯","父母","阿斯特賴雅"],
+["阿斯特賴雅","維護","公平正義"],
+["阿斯特賴雅","持有","天秤"],
+["天秤","象徵","公平與平衡"]
+],
+meaning: "公平不是只為自己著想，而是願意尊重每一個人。",
+traits: "重視公平、善於協調、喜愛和諧。",
+science: "天秤座在古代曾被視為天蠍座的螯部。"
+},
+
+{
+name: "天蠍座",
+en: "Scorpio",
+symbol: "♏",
+color: "#f6e0f2",
+title: "驕傲獵人與神祕毒蠍",
+scene: "🏹 🦂 🌍 ⭐",
+story: `歐利安是一位非常厲害的獵人，擁有高超的狩獵技巧。
+
+但是，成功讓他變得越來越驕傲。他甚至宣稱，世界上沒有任何動物能與他匹敵，他可以獵殺所有野獸。
+
+大地女神蓋亞聽見這番話，十分生氣。因為所有動物都是大自然的一部分，不應受到任意傷害。
+
+於是，她派出一隻毒蠍阻止獵人。
+
+歐利安小看了蠍子的力量，最後被毒蠍螫傷而失去生命。影片中的版本也描述蠍子最後力竭而亡。
+
+後來，蠍子成為天蠍座，獵人則成為獵戶座。
+
+古人想像，兩者在星空中仍然彼此追逐。`,
+relations: [
+["蓋亞","派遣","毒蠍"],
+["歐利安","威脅","野生動物"],
+["毒蠍","對抗","歐利安"],
+["毒蠍","化為","天蠍座"],
+["歐利安","化為","獵戶座"]
+],
+meaning: "即使擁有強大的能力，也應保持謙虛並尊重大自然。",
+traits: "敏銳、專注、神祕、意志堅定。",
+science: "天蠍座的心宿二呈紅色。在臺灣，天蠍座與獵戶座分別是夏季與冬季的代表星座。"
+},
+
+{
+name: "蛇夫座",
+en: "Ophiuchus",
+symbol: "⛎",
+color: "#d9f4e8",
+title: "掌握醫術的神祕醫神",
+scene: "🐍 🌿 ⚕️ ✨",
+story: `希臘神話中，有一位醫術高明的醫神，名叫阿斯克勒庇俄斯。
+
+傳說他是太陽神阿波羅的兒子，曾向智慧的半人馬凱龍學習醫術。
+
+他認真研究各種藥草與治療方法，幫助許多生病的人。
+
+在一些神話版本中，他從蛇身上得到啟發，甚至掌握了使死者復活的能力。
+
+宙斯擔心這種能力會破壞生命的自然秩序，因此出手阻止他。
+
+後來，醫神手持巨蛇的形象被留在星空中，成為蛇夫座。
+
+蛇夫座位於天蠍座與射手座之間，是黃道實際經過的十三個星座之一。
+
+本篇醫神的詳細經歷為常見希臘神話補充，原影片主要介紹蛇夫座的身分與黃道位置。`,
+relations: [
+["阿波羅","父親","阿斯克勒庇俄斯"],
+["凱龍","老師","阿斯克勒庇俄斯"],
+["阿斯克勒庇俄斯","治療","病人"],
+["宙斯","阻止起死回生","醫神"],
+["醫神","神話形象","蛇夫座"]
+],
+meaning: "學習知識是為了幫助他人，運用能力時也需要責任感。",
+traits: "智慧、求知、療癒與探索，是故事延伸的象徵，並非傳統十二星宮的性格分類。",
+science: "太陽約在每年11月底至12月中旬經過蛇夫座，但傳統西方占星並未將它列為第十三個星宮。"
+},
+
+{
+name: "射手座",
+en: "Sagittarius",
+symbol: "♐",
+color: "#fff0d8",
+title: "智慧半人馬凱龍",
+scene: "🐎 🏹 📚 🔥",
+story: `在希臘神話中，半人馬凱龍是一位充滿智慧的老師。
+
+他精通醫學與各種知識，曾教導許多著名的英雄，包括海克力斯與阿基里斯。
+
+有一天，海克力斯在戰鬥中不慎用帶有九頭蛇毒液的箭傷害了老師。
+
+凱龍雖然擁有不死之身，卻無法消除毒箭帶來的痛苦。
+
+此時，普羅米修斯因為將火種帶給人類，正受到宙斯的懲罰。
+
+凱龍決定放棄自己的不死能力，讓普羅米修斯獲得自由，也讓自己從長久的痛苦中解脫。
+
+宙斯被他的奉獻精神感動。依照影片中的神話版本，凱龍最後成為射手座。
+
+其他神話版本也會將凱龍與半人馬座連結。`,
+relations: [
+["克洛諾斯","父親","凱龍"],
+["凱龍","老師","海克力斯"],
+["凱龍","老師","阿基里斯"],
+["海克力斯","意外誤傷","凱龍"],
+["凱龍","讓渡不朽","普羅米修斯"]
+],
+meaning: "真正的智慧不只是擁有知識，更在於願意分享與幫助他人。",
+traits: "樂觀、自由、好奇、喜歡冒險與求知。",
+science: "射手座是夏季星空的重要星座，銀河系中心的方向也位於射手座。"
+},
+
+{
+name: "摩羯座",
+en: "Capricorn",
+symbol: "♑",
+color: "#e7e5ff",
+title: "牧神潘的神奇變身",
+scene: "🐐 🎵 🌊 🐟",
+story: `牧神潘是一位頭上長著羊角、擅長吹笛的神。
+
+每當他吹奏美妙的音樂，森林中的動物便會停下腳步，靜靜欣賞。
+
+有一天，強大的怪物提風為了爭奪世界的統治權，向宙斯與眾神發動攻擊。
+
+眾神面對強敵，紛紛尋找安全的地方躲避。
+
+潘靈機一動，跳進水中，將自己變成半羊半魚的模樣，成功躲過提風的追趕。
+
+宙斯打敗提風後，為了紀念潘的勇氣與機智，將他的特殊形象留在星空中。
+
+這就是摩羯座半羊半魚形象的由來。`,
+relations: [
+["提風","挑戰","宙斯"],
+["提風","追趕","牧神潘"],
+["牧神潘","變身","半羊半魚"],
+["宙斯","紀念","牧神潘"]
+],
+meaning: "遇到危險時，冷靜思考往往比慌張更有幫助。",
+traits: "穩重、堅持、有責任感、善於面對困難。",
+science: "摩羯座的傳統形象是海羊，也就是半羊半魚的神話生物。"
+},
+
+{
+name: "水瓶座",
+en: "Aquarius",
+symbol: "♒",
+color: "#dff4ff",
+title: "美少年與智慧寶瓶",
+scene: "🦅 👑 🏺 💧",
+story: `特洛伊有一位英俊的王子，名叫蓋尼米德。
+
+他的外貌吸引了眾神之王宙斯。宙斯化身成一隻巨大的老鷹，將王子帶往奧林帕斯山。
+
+蓋尼米德原本並不願意離開自己的家鄉，但宙斯仍然強行帶走了他。
+
+來到天界後，王子負責替眾神斟酒，成為眾神的侍酒者。
+
+傳說他手中寶瓶流出的水象徵智慧之泉，代表知識與智慧的傳承。
+
+後來，手持寶瓶的少年成為水瓶座的神話形象。`,
+relations: [
+["宙斯","化身","老鷹"],
+["老鷹","帶走","蓋尼米德"],
+["蓋尼米德","侍酒","眾神"],
+["寶瓶","象徵","智慧之泉"]
+],
+meaning: "每個人都值得擁有自由，並受到他人的尊重。",
+traits: "獨立、創新、重視自由、富有想像力。",
+science: "水瓶座也稱為寶瓶座，是黃道上的星座之一。"
+},
+
+{
+name: "雙魚座",
+en: "Pisces",
+symbol: "♓",
+color: "#ffe3f2",
+title: "永遠相連的兩條魚",
+scene: "👩 👦 🐟 🎀 🐟",
+story: `愛與美的女神阿芙蘿黛蒂，有一個可愛的兒子厄洛斯。
+
+有一天，怪物提風再次威脅眾神的安全。
+
+為了保護兒子，阿芙蘿黛蒂決定帶著厄洛斯逃離危險。他們一起跳入水中，變成兩條魚。
+
+母親擔心兒子在水中與自己失散，便用一條繩子將彼此連在一起。
+
+最後，母子成功逃離危險。
+
+另一個神話版本則說，是兩條大魚出現並幫助母子逃生。
+
+宙斯被這份母子之情感動，將兩條魚的形象留在星空中，成為雙魚座。`,
+relations: [
+["阿芙蘿黛蒂","母親","厄洛斯"],
+["提風","威脅","愛神母子"],
+["愛神母子","變身","兩條魚"],
+["繩子","連結","兩條魚"],
+["宙斯","紀念","母子之愛"]
+],
+meaning: "關愛與互助能讓我們在困難中不再孤單。",
+traits: "溫柔、浪漫、富有同理心與想像力。",
+science: "雙魚座的傳統圖案是兩條由繩帶連接的魚。"
+}
+
+];
+
+let currentIndex = 0;
+
+function renderGrid() {
+  document.getElementById("zodiacGrid").innerHTML =
+    zodiac.map((z, i) => `
+      <button
+        class="zodiac-card ${i === currentIndex ? "active" : ""}"
+        style="background:${z.color}"
+        onclick="showStory(${i})"
+        aria-pressed="${i === currentIndex}">
+        <span class="symbol">${z.symbol}</span>
+        <strong>${z.name}</strong>
+        <span class="english">${z.en}</span>
+      </button>
+    `).join("");
+}
+
+function storyHTML(z, i, printing = false) {
+
+  const relations = z.relations.map(r => `
+    <div class="relation-row">
+      <div class="person">${r[0]}</div>
+      <div class="arrow">
+        ${r[1]}
+        <div class="arrow-line">⟶</div>
+      </div>
+      <div class="person">${r[2]}</div>
+    </div>
+  `).join("");
+
+  return `
+    <article class="story">
+
+      <div class="story-heading">
+        <span class="symbol">${z.symbol}</span>
+        <h2>${z.name} ${z.en}</h2>
+        <h3>《${z.title}》</h3>
+      </div>
+
+      <div class="scene">${z.scene}</div>
+
+      <h3>📖 星座神話故事</h3>
+
+      <div class="story-text">
+        ${z.story.split(/\n+/)
+          .filter(Boolean)
+          .map(p => `<p>${p}</p>`).join("")}
+      </div>
+
+      <h3>👥 神話人物關係圖</h3>
+
+      <div class="relationship">
+        ${relations}
+      </div>
+
+      <div class="meaning">
+        <strong>💛 故事寓意</strong>
+        <div>${z.meaning}</div>
+      </div>
+
+      <div class="traits">
+        <strong>🌈 星座性格象徵</strong>
+        <div>${z.traits}</div>
+      </div>
+
+      <div class="science">
+        <strong>🔭 天文科學小知識</strong>
+        <div>${z.science}</div>
+      </div>
+
+      ${printing ? "" : `
+        <div class="navigation">
+          <button onclick="showStory(
+            (${i} + zodiac.length - 1) % zodiac.length
+          )">⬅ 上一個星座</button>
+
+          <button onclick="showStory(
+            (${i} + 1) % zodiac.length
+          )">下一個星座 ➡</button>
+        </div>
+      `}
+
+    </article>
+  `;
+}
+
+function showStory(i, scroll = true) {
+  currentIndex = i;
+  renderGrid();
+
+  document.getElementById("storyArea").innerHTML =
+    storyHTML(zodiac[i], i);
+
+  if (scroll) {
+    document.getElementById("storyArea")
+      .scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function printStories() {
+  document.getElementById("printArea").innerHTML =
+    zodiac.map((z, i) => storyHTML(z, i, true)).join("");
+
+  window.print();
+}
+
+showStory(0, false);
+
+</script>
+
+</body>
+</html>
