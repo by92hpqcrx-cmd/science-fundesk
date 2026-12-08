@@ -255,6 +255,7 @@ footer a { color: #8964bd; }
 }
 .read-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}.scene{position:relative;overflow:hidden}.scene img{display:block;width:100%;border-radius:18px}.scene small{display:block;font-size:14px}.all-relations{background:white;border-radius:24px;padding:24px;margin:20px 0}@media print{.read-controls,.all-relations{display:none}}
 .myth-scene{padding:0!important;background:transparent!important;min-height:0!important}.myth-scene img{width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:18px;display:block}.myth-scene img[hidden]{display:none}@media print{.myth-scene img{max-height:220px;break-inside:avoid}}
+.network-group{margin:20px 0;padding:16px;background:#f8f3ff;border-radius:18px}.network-hub{background:#e8d9ff;border:2px solid #a98ad9;border-radius:16px;padding:12px;text-align:center;font-weight:bold;max-width:260px;margin:auto}.network-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;padding-top:24px;border-top:2px solid #b9a0de;margin-top:16px}.network-branch{background:white;border-radius:12px;padding:12px;border-left:3px solid #b9a0de;line-height:1.8}.network-branch button{font-size:inherit;padding:3px 8px;margin:2px;background:#ffe3f1;color:#67438c;border:0;border-radius:8px;cursor:pointer}
 </style>
 </head>
 
@@ -289,7 +290,7 @@ footer a { color: #8964bd; }
 
 <div id="zodiacGrid" class="zodiac-grid"></div>
 
-<div id="storyArea"></div><details class="all-relations"><summary>🌟 十三星座人物總關係圖</summary><div id="allRelations"></div></details>
+<div id="storyArea"></div><section class="all-relations" id="myth-network"><h2>🌟 十三星座神話人物總關係圖</h2><p>從共同人物串連不同星座故事；箭頭表示人物關係或事件。點選星座名稱可閱讀故事。</p><div id="allRelations"></div></section>
 
 </main>
 
@@ -733,16 +734,7 @@ function renderGrid() {
 
 function storyHTML(z, i, printing = false) {
 
-  const relations = z.relations.map(r => `
-    <div class="relation-row">
-      <div class="person">${r[0]}</div>
-      <div class="arrow">
-        ${r[1]}
-        <div class="arrow-line">⟶</div>
-      </div>
-      <div class="person">${r[2]}</div>
-    </div>
-  `).join("");
+
 
   return `
     <article class="story">
@@ -763,11 +755,7 @@ function storyHTML(z, i, printing = false) {
           .map(p => `<p>${p}</p>`).join("")}
       </div>
 
-      <h3>👥 神話人物關係圖</h3>
 
-      <div class="relationship">
-        ${relations}
-      </div>
 
       <div class="meaning">
         <strong>💛 故事寓意</strong>
@@ -820,7 +808,8 @@ function printStories() {
   window.print();
 }
 
-document.getElementById("allRelations").innerHTML=zodiac.map(z=>'<h3>'+z.symbol+' '+z.name+'</h3>'+z.relations.map(r=>'<div class="relation-row"><div class="person">'+r[0]+'</div><div class="arrow">'+r[1]+'<div class="arrow-line">⟶</div></div><div class="person">'+r[2]+'</div></div>').join("")).join("");
+const networkGroups=[["宙斯與眾神","宙斯",["牡羊座｜紀念飛天金羊","金牛座｜化身白牛 → 歐羅巴 → 米諾斯","雙子座｜波魯克斯的父親 → 卡斯托","巨蟹座、獅子座｜海克力斯的父親","處女座｜協調黑帝斯與狄蜜特","天秤座｜與泰美斯為阿斯特賴雅的父母","蛇夫座｜阻止醫神使人復生","摩羯座｜紀念牧神潘","水瓶座｜化身老鷹 → 蓋尼米德","雙魚座｜紀念愛神母子"]],["英雄與老師","海克力斯 ↔ 凱龍",["巨蟹座｜希拉 → 大螃蟹 → 干擾海克力斯；海克力斯對抗九頭蛇","獅子座｜海克力斯 → 涅墨亞獅子","射手座｜克洛諾斯 → 凱龍 → 教導海克力斯、阿基里斯；讓渡不朽給普羅米修斯","蛇夫座｜阿波羅 → 醫神阿斯克勒庇俄斯 ← 老師凱龍"]],["共同的怪物","提風",["摩羯座｜追趕牧神潘 → 半羊半魚","雙魚座｜威脅阿芙蘿黛蒂與厄洛斯 → 兩條魚"]],["其他故事支線","獨立人物",["牡羊座｜阿塔瑪斯、涅斐勒 → 佛里克索斯與赫勒 ← 飛天金羊救援；伊諾迫害孩子","處女座｜狄蜜特 → 女兒泊瑟芬 ← 黑帝斯擄走","天秤座｜阿斯特賴雅 → 正義天秤","天蠍座｜蓋亞 → 毒蠍 → 對抗歐利安（獵戶座）"]]];
+document.getElementById("allRelations").innerHTML=networkGroups.map(g=>'<div class="network-group"><h3>'+g[0]+'</h3><div class="network-hub">'+g[1]+'</div><div class="network-branches">'+g[2].map(t=>'<div class="network-branch">'+t.replace(/(牡羊座|金牛座|雙子座|巨蟹座|獅子座|處女座|天秤座|天蠍座|蛇夫座|射手座|摩羯座|水瓶座|雙魚座)/g,n=>'<button type="button" onclick="showStory('+zodiac.findIndex(z=>z.name===n)+')">'+n+'</button>')+'</div>').join("")+'</div></div>').join("");
 showStory(0, false);
 
 </script>
