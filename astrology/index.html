@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#fff2f7">
 <title>星座觀測站｜FunDesk</title>
 <link rel="icon" href="../fundesk-app-icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261208-portraits">
+<link rel="stylesheet" href="style.css?v=20261209-elements">
 <script src="astronomy.js" defer></script>
 <script src="people.js?v=20261208-portraits" defer></script>
-<script src="app.js?v=20261208-definitions" defer></script>
+<script src="app.js?v=20261209-elements" defer></script>
 </head>
 <body>
 <header class="top">
@@ -23,8 +23,11 @@
     <div class="hero-copy">
       <h1 id="title">星座<span>觀測站</span></h1>
       <p>從你的出生日期，看看太陽、月亮與上升星座。</p>
-      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><a href="#birth-form" class="hero-link">開始探索 <span aria-hidden="true">↓</span></a>
-<a href="stories.html" class="hero-link" style="background:#ffe0f0;color:#7951a0">📖 十三星座故事館</a></div>
+      <div class="hero-actions">
+        <a href="#birth-form" class="hero-link">開始探索 <span aria-hidden="true">↓</span></a>
+        <a href="#zodiac-elements" class="hero-link">四元素分類</a>
+        <a href="stories.html" class="hero-link story-link">📖 十三星座故事館</a>
+      </div>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="wheel" id="wheel"><div class="wheel-center">✦</div></div>
@@ -90,6 +93,12 @@
       <div class="result-cards" id="result-cards"></div>
     </section>
   </div>
+
+  <section class="surface element-guide" id="zodiac-elements" aria-labelledby="element-title">
+    <h2 id="element-title">星座四元素</h2>
+    <p class="element-intro">西洋占星把十二星座分成火、土、風、水四象，每一象各有三個星座。</p>
+    <div class="element-grid" id="element-grid"></div>
+  </section>
 
   <details class="surface people-catalog" id="people-catalog">
     <summary>十二星座人物圖鑑</summary>

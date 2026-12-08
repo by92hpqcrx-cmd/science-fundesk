@@ -16,6 +16,16 @@ const signs = [
   ["♓", "雙魚座", "想像力豐富，容易察覺氣氛，常被故事或音樂吸引。", "聽歌、畫圖或安靜待一下，常能幫你整理心情。", "初見時容易給人柔和、有想像力的印象。", "小魚吊飾", "薰衣草紫", "#d3beff", "3、12"]
 ];
 
+const zodiacElements = [
+  {key: "fire", name: "火象", icon: "🔥", trait: "熱情、主動，喜歡先試試看。", signs: [0, 4, 8]},
+  {key: "earth", name: "土象", icon: "🌱", trait: "務實、穩定，重視一步步累積。", signs: [1, 5, 9]},
+  {key: "air", name: "風象", icon: "🌬️", trait: "好奇、善於交流，喜歡交換想法。", signs: [2, 6, 10]},
+  {key: "water", name: "水象", icon: "💧", trait: "重視感受，容易察覺情緒與氣氛。", signs: [3, 7, 11]}
+];
+const elementBySign = new Map(zodiacElements.flatMap(element =>
+  element.signs.map(sign => [sign, element])
+));
+
 const places = {
   "臺北市": [25.037, 121.565], "新北市": [25.013, 121.465],
   "基隆市": [25.128, 121.742], "桃園市": [24.994, 121.301],
@@ -208,17 +218,61 @@ function peopleMatch(index) {
   return match;
 }
 
+function renderElementGuide() {
+  const grid = get("element-grid");
+  for (const element of zodiacElements) {
+    const panel = document.createElement("section");
+    panel.id = "element-" + element.key;
+    panel.className = "element-panel " + element.key;
+    const title = document.createElement("h3");
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = element.icon;
+    title.append(icon, " " + element.name);
+    const names = document.createElement("p");
+    names.className = "element-members";
+    names.textContent = element.signs.map(sign => signs[sign][1]).join("、");
+    const trait = document.createElement("p");
+    trait.className = "element-trait";
+    trait.textContent = element.trait;
+    panel.append(title, names, trait);
+    grid.append(panel);
+  }
+}
+
+function renderSignChoices(container, options) {
+  if (!options.length) {
+    const pending = document.createElement("p");
+    pending.className = "sign-name";
+    pending.textContent = "待查詢";
+    container.append(pending);
+    return;
+  }
+  for (const index of options) {
+    const element = elementBySign.get(index);
+    const row = document.createElement("div");
+    row.className = "sign-choice";
+    const name = document.createElement("span");
+    name.className = "sign-name";
+    name.textContent = signs[index][1];
+    const badge = document.createElement("a");
+    badge.className = "element-badge " + element.key;
+    badge.href = "#element-" + element.key;
+    badge.textContent = element.name;
+    row.append(name, badge);
+    container.append(row);
+  }
+}
+
 function resultCard(category, index, options, hint) {
   const card = document.createElement("article");
   card.className = "result-card " + category.key;
-  card.innerHTML = '<h3></h3><p class="sign-meaning"></p><div class="result-symbol" aria-hidden="true"></div><p class="sign-name"></p><p class="sign-copy"></p>';
+  card.innerHTML = '<h3></h3><p class="sign-meaning"></p><div class="result-symbol" aria-hidden="true"></div><div class="sign-choices"></div><p class="sign-copy"></p>';
   card.querySelector("h3").textContent = category.title;
   card.querySelector(".sign-meaning").textContent = category.description;
   const sign = options.length === 1 ? signs[options[0]] : null;
   card.querySelector(".result-symbol").textContent = sign ? sign[0] + "\uFE0E" : category.icon;
-  card.querySelector(".sign-name").textContent = options.length
-    ? options.map(option => signs[option][1]).join("／")
-    : "待查詢";
+  renderSignChoices(card.querySelector(".sign-choices"), options);
   card.querySelector(".sign-copy").textContent = sign?.[index + 2] ?? hint;
   if (category.key === "sun" && options.length) {
     card.append(...options.map(peopleMatch));
@@ -311,5 +365,6 @@ get("load-example").addEventListener("click", () => {
 });
 
 updatePlaceFields();
+renderElementGuide();
 renderPeopleCatalog();
 renderResults([[], [], []], []);
