@@ -752,7 +752,6 @@ function storyHTML(z, i, printing = false) {
       </div>
 
       <div class="scene">${z.scene}</div>
-      ${printing ? "" : '<div class="read-controls"><button onclick="readStory()">🔊 朗讀故事</button><button onclick="stopReading()">⏹ 停止朗讀</button></div>'}
 
       <h3>📖 星座神話故事</h3>
 
@@ -800,7 +799,6 @@ function storyHTML(z, i, printing = false) {
 }
 
 function showStory(i, scroll = true) {
-  stopReading();
   currentIndex = i;
   renderGrid();
 
@@ -820,8 +818,6 @@ function printStories() {
   window.print();
 }
 
-function stopReading(){if("speechSynthesis" in window) window.speechSynthesis.cancel();}
-function readStory(){if(!("speechSynthesis" in window)){alert("此瀏覽器不支援語音朗讀");return;}stopReading();const z=zodiac[currentIndex];const u=new SpeechSynthesisUtterance(z.name+"。"+z.title+"。"+z.story);u.lang="zh-TW";u.rate=0.85;window.speechSynthesis.speak(u);}
 document.getElementById("allRelations").innerHTML=zodiac.map(z=>'<h3>'+z.symbol+' '+z.name+'</h3>'+z.relations.map(r=>'<div class="relation-row"><div class="person">'+r[0]+'</div><div class="arrow">'+r[1]+'<div class="arrow-line">⟶</div></div><div class="person">'+r[2]+'</div></div>').join("")).join("");
 showStory(0, false);
 
