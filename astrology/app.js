@@ -48,22 +48,6 @@ const categories = [
   }
 ];
 
-// One public example per Sun sign, in the same order as signs.
-const idolExamples = [
-  ["KARINA", "aespa", "韓國", "2000-04-11", "https://smart.mnetjp.com/profile/caHYrF6fPuNR2Vn6dJNUQP"],
-  ["MINJU", "ILLIT", "韓國", "2004-05-11", "https://beliftlab.com/artist/profile/ILLIT?lang=en"],
-  ["賀峻霖", "時代少年團", "中國大陸", "2004-06-15", "https://www.iq.com/actor-info/%E8%B4%BA%E5%B3%BB%E9%9C%96-he-junlin-234472805?lang=zh_cn"],
-  ["SUNOO", "ENHYPEN", "韓國", "2003-06-24", "https://beliftlab.com/artist/profile/enhypen"],
-  ["王一博", "UNIQ 出道", "中國大陸", "1997-08-05", "https://www.iq.com/actor-info/%E7%8E%8B%E4%B8%80%E5%8D%9A-yibo-233528105?lang=zh_cn"],
-  ["張員瑛", "IVE", "韓國", "2004-08-31", "https://ive-official.com/member/wonyoung/"],
-  ["孟美岐", "曾為火箭少女101成員", "中國大陸", "1998-10-15", "https://www.iq.com/actor-info/%E5%AD%9F%E7%BE%8E%E5%B2%90-meng-mei-qi-237701805?lang=zh_cn"],
-  ["王源", "TFBOYS", "中國大陸", "2000-11-08", "https://www.iq.com/actor-info/%E7%8E%8B%E6%BA%90-roy-215936505?lang=zh_cn"],
-  ["馬嘉祺", "時代少年團", "中國大陸", "2002-12-12", "https://www.iq.com/actor-info/%E9%A9%AC%E5%98%89%E7%A5%BA-ma-jiaqi-213150005?lang=zh_cn"],
-  ["WINTER", "aespa", "韓國", "2001-01-01", "https://aespa-official.jp/"],
-  ["張藝凡", "曾為硬糖少女303成員", "中國大陸", "2000-02-10", "https://www.iq.com/actor-info/%E5%BC%A0%E8%89%BA%E5%87%A1-freya-242444805?lang=zh_cn"],
-  ["BEOMGYU", "TOMORROW X TOGETHER", "韓國", "2001-03-13", "https://txt-official.jp/profile/BEOMGYU"]
-];
-
 const get = id => document.getElementById(id);
 const form = get("birth-form");
 const dateField = get("birth-date");
@@ -136,29 +120,92 @@ function timeRange(date, time, offsetMinutes) {
   return {start: matches[0], end: matches.at(-1)};
 }
 
-function idolProfileLink(name, url) {
+function externalLink(text, url) {
   const link = document.createElement("a");
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = name;
-  link.setAttribute("aria-label", name + "的公開資料（另開視窗）");
+  link.textContent = text;
   return link;
 }
 
-function renderIdolCatalog() {
-  const grid = get("idol-grid");
-  idolExamples.forEach(([name, group, region, birthday, url], index) => {
+function portraitImage(key, name) {
+  const image = document.createElement("img");
+  image.className = "person-photo";
+  image.src = "./portraits/" + key + ".webp";
+  image.alt = name + "的照片";
+  image.width = 300;
+  image.height = 360;
+  image.loading = "lazy";
+  image.decoding = "async";
+  return image;
+}
+
+function peopleForSign(index) {
+  const [idolKey, idolName, group, region, idolBirthday, idolBio] = idolExamples[index];
+  const [historyKey, historyName, work, historyBirthday, historyBio] = historyExamples[index];
+  return [
+    {key: idolKey, name: idolName, role: region + " · " + group, birthday: idolBirthday, bio: idolBio, label: "偶像"},
+    {key: historyKey, name: historyName, role: work, birthday: historyBirthday, bio: historyBio, label: "歷史人物"}
+  ];
+}
+
+function catalogPerson(person) {
+  const figure = document.createElement("figure");
+  figure.className = "catalog-person";
+  const caption = document.createElement("figcaption");
+  const label = document.createElement("span");
+  label.className = "person-kind";
+  label.textContent = person.label;
+  const name = externalLink(person.name, person.bio);
+  name.className = "person-name";
+  const role = document.createElement("p");
+  role.textContent = person.role;
+  const birthday = document.createElement("time");
+  birthday.dateTime = person.birthday;
+  birthday.textContent = person.birthday.replaceAll("-", " / ");
+  const credit = portraitCredits[person.key];
+  const photoCredit = document.createElement("p");
+  photoCredit.className = "photo-credit";
+  const original = externalLink(credit.author || "原始照片", credit.source);
+  const license = credit.licenseUrl ? externalLink(credit.license, credit.licenseUrl) : credit.license;
+  photoCredit.append(original, " · ", license);
+  caption.append(label, name, role, birthday, photoCredit);
+  figure.append(portraitImage(person.key, person.name), caption);
+  return figure;
+}
+
+function renderPeopleCatalog() {
+  const grid = get("people-grid");
+  signs.forEach(([symbol, name], index) => {
     const item = document.createElement("li");
-    item.innerHTML = '<h3></h3><p class="idol-name"></p><p class="idol-group"></p><time></time>';
-    item.querySelector("h3").textContent = signs[index][1];
-    item.querySelector(".idol-name").append(idolProfileLink(name, url));
-    item.querySelector(".idol-group").textContent = region + " · " + group;
-    const date = item.querySelector("time");
-    date.dateTime = birthday;
-    date.textContent = birthday.replaceAll("-", " / ");
+    const title = document.createElement("h3");
+    title.textContent = symbol + " " + name;
+    const pair = document.createElement("div");
+    pair.className = "catalog-pair";
+    pair.append(...peopleForSign(index).map(catalogPerson));
+    item.append(title, pair);
     grid.append(item);
   });
+}
+
+function peopleMatch(index) {
+  const match = document.createElement("div");
+  match.className = "people-match";
+  const title = document.createElement("p");
+  title.textContent = signs[index][1] + "的代表人物";
+  match.append(title);
+  for (const person of peopleForSign(index)) {
+    const link = externalLink(person.name, person.bio);
+    link.className = "match-person";
+    const image = portraitImage(person.key, person.name);
+    image.alt = "";
+    const text = document.createElement("span");
+    text.append(person.label, document.createElement("br"), person.name);
+    link.replaceChildren(image, text);
+    match.append(link);
+  }
+  return match;
 }
 
 function resultCard(category, index, options, hint) {
@@ -174,15 +221,7 @@ function resultCard(category, index, options, hint) {
     : "待查詢";
   card.querySelector(".sign-copy").textContent = sign?.[index + 2] ?? hint;
   if (category.key === "sun" && options.length) {
-    const matches = document.createElement("p");
-    matches.className = "idol-match";
-    matches.append(options.length === 1 ? "同星座偶像 " : "兩個星座的偶像 ");
-    options.forEach((option, position) => {
-      const [name, , , , url] = idolExamples[option];
-      if (position > 0) matches.append("、");
-      matches.append(idolProfileLink(name, url));
-    });
-    card.append(matches);
+    card.append(...options.map(peopleMatch));
   }
   return card;
 }
@@ -272,5 +311,5 @@ get("load-example").addEventListener("click", () => {
 });
 
 updatePlaceFields();
-renderIdolCatalog();
+renderPeopleCatalog();
 renderResults([[], [], []], []);
