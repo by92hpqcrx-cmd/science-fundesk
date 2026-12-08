@@ -254,6 +254,7 @@ footer a { color: #8964bd; }
   }
 }
 .read-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}.scene{position:relative;overflow:hidden}.scene img{display:block;width:100%;border-radius:18px}.scene small{display:block;font-size:14px}.all-relations{background:white;border-radius:24px;padding:24px;margin:20px 0}@media print{.read-controls,.all-relations{display:none}}
+.myth-scene{padding:0!important;background:transparent!important;min-height:0!important}.myth-scene img{width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:18px;display:block}.myth-scene img[hidden]{display:none}@media print{.myth-scene img{max-height:220px;break-inside:avoid}}
 </style>
 </head>
 
@@ -310,6 +311,7 @@ footer a { color: #8964bd; }
 
 <script>
 
+const mythImages = {"Aries":"白羊座星空飛翔之旅-1.png","Taurus":"金牛座少女與白牛遨遊海上-2.png","Gemini":"雙子星雲端希臘小英雄-3.png","Cancer":"巨蟹座神話：赫拉克勒斯與怒蟹水怪對決-4.png","Leo":"星空獅王與赫拉克勒斯英雄-5.png","Virgo":"處女座母女花季輪迴插畫-6.png","Libra":"星空下的天秤女神-1.png","Scorpio":"星空下的天蠍神話冒險-2.png","Ophiuchus":"蛇夫座星夜神殿寓言-3.png","Sagittarius":"星空下的Q版射手座人馬-1.png","Capricorn":"摩羯座與星海幻境-2.png","Aquarius":"星光水瓶座少年 nchumu-3.png","Pisces":"雙魚座星河夢境-4.png"};
 const zodiac = [
 
 {
@@ -751,7 +753,7 @@ function storyHTML(z, i, printing = false) {
         <h3>《${z.title}》</h3>
       </div>
 
-      <div class="scene">${z.scene}</div>
+      <div class="scene myth-scene"><img src="images/${encodeURIComponent(mythImages[z.en])}" alt="${z.name}神話插畫" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${z.scene}</span></div>
 
       <h3>📖 星座神話故事</h3>
 
