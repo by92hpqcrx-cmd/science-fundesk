@@ -536,7 +536,12 @@ function openFunDeskMonopoly(event){
  window.addEventListener('message',receive);
  const expire=setTimeout(()=>window.removeEventListener('message',receive),45000);
 }
-function fdLiteMode(){return new URLSearchParams(location.search).get('edition')==='lite'}
+// Edition selection is presentation only; database RLS remains authoritative.
+function fdLiteMode(){
+ const email=String(cloudSession?.user?.email||'').trim().toLowerCase();
+ if(!email)return new URLSearchParams(location.search).get('edition')==='lite';
+ return email!=='tracy197611@gmail.com'||new URLSearchParams(location.search).get('edition')==='lite';
+}
 function fdLiteExcluded(id){return fdLiteMode() && ['zodiac','starLegends','astrology','learnmode','kangxuan','quizace','kahoot','planetPpt'].includes(id);}
 function openLinkSettings(){
  const cfg=[['personal','自然科學王・三大模式'],['sky','星空冒險島'],['socialAdventure','家園探險王・社會冒險'],['zodiac','星空故事館・十二星座篇'],['starLegends','星空故事館・星河傳說'],['learnmode','學習吧'],['kangxuan','康軒電子書'],['quizace','出題高手'],['kahoot','Kahoot! 互動測驗'],['monopoly','校園大富翁・單機版'],['petMemory','記憶翻牌遊戲・三大主題'],['planetPpt','八大行星英文與神話']];
