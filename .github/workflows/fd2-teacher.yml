@@ -1,0 +1,13 @@
+name: FD2 teacher answer
+on:
+  push:
+    branches: [fundesk-v2-migration]
+jobs:
+  teacher-answer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/v2/teacher-answer-client.test.mjs

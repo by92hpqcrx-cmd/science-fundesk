@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readTeacherAnswer,createTeacherAnswerLoader} from './teacher-answer-client.mjs';
+const opts={url:'https://hqkbakpsdxwkelzgorcy.supabase.co',anonKey:'test',accessToken:'test',session:'session',student:'student'};
+test('reject production before network',async()=>{await assert.rejects(readTeacherAnswer({...opts,url:'https://ayvwsexnxvjjcrbtyoof.supabase.co',fetcher:()=>{throw Error('network called');}}),/Staging only/);});
+test('reject unauthorized response',async()=>{await assert.rejects(readTeacherAnswer({...opts,fetcher:async()=>new Response('{}',{status:401})}),/401/);});
+test('reject malformed answer',async()=>{await assert.rejects(readTeacherAnswer({...opts,fetcher:async()=>new Response(JSON.stringify({answer:[]}))}),/Invalid answer/);});
+test('latest selection wins even if old request ignores cancellation',async()=>{const pending=[];const loader=createTeacherAnswerLoader(()=>new Promise(resolve=>pending.push(resolve)));const seen=[];const first=loader.load(opts,a=>seen.push(a));const second=loader.load(opts,a=>seen.push(a));pending[1]('second');assert.equal(await second,true);pending[0]('first');assert.equal(await first,false);assert.deepEqual(seen,['second']);});
+test('cancel prevents stale rendering',async()=>{let resolve;const loader=createTeacherAnswerLoader(()=>new Promise(r=>resolve=r));const p=loader.load(opts,()=>assert.fail('stale render'));loader.cancel();resolve({});assert.equal(await p,false);});
+test('valid answer returned',async()=>{const a={request_id:'id',received_at:'2026-12-09',answer:{q:1}};assert.deepEqual(await readTeacherAnswer({...opts,fetcher:async()=>new Response(JSON.stringify(a))}),a);});

@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {verifyAnswer} from './verify-answer.mjs';
+const meta=(b,encoding='identity')=>({byte_count:b.length,byte_sha256:createHash('sha256').update(b).digest('hex'),encoding});
+const run=(b,m=meta(b))=>verifyAnswer(new Blob([b]).stream(),m);
+test('plain answer',async()=>{const b=Buffer.from('{"q1":1}');assert.deepEqual((await run(b)).answer,{q1:1});});
+test('gzip answer',async()=>{const b=gzipSync('{"q1":1}');assert.deepEqual((await run(b,meta(b,'gzip'))).answer,{q1:1});});
+test('tampered hash',async()=>{const b=Buffer.from('{}');await assert.rejects(run(b,{...meta(b),byte_sha256:'0'.repeat(64)}),/Hash mismatch/);});
+test('truncated upload',async()=>{const b=Buffer.from('{}');await assert.rejects(run(b,{...meta(b),byte_count:3}),/Size mismatch/);});
+test('oversized decoded answer',async()=>{const b=gzipSync(JSON.stringify({a:'x'.repeat(2097152)}));await assert.rejects(run(b,meta(b,'gzip')),/Size limit/);});
+test('invalid JSON shape',async()=>{await assert.rejects(run(Buffer.from('[]')),/Invalid answer/);});
+test('invalid UTF8',async()=>{await assert.rejects(run(Buffer.from([255])));});
+test('invalid gzip',async()=>{const b=Buffer.from('{}');await assert.rejects(run(b,meta(b,'gzip')));});
