@@ -933,7 +933,7 @@ function syncFixedHeadingColor(){
   if(content){const contentToken=target.replace('--fixed-title-','--page-theme-');if(value)content.style.setProperty(contentToken,value);else content.style.removeProperty(contentToken);}
  }
 }
-function render(){if(view==='attendance')view='students';if(view==='redemption')view='points';if(!accessCan(view))view=accessCan('seats')?'seats':'accessDenied';const mascot=$('fixedPageMascot');if(mascot)classMascotSource(mascot,currentClassMascot(),classDisplay(cl));const existingStats=$('stats');const restingPlace=$('statsRestingPlace');if(existingStats&&restingPlace&&existingStats.parentElement!==restingPlace)restingPlace.appendChild(existingStats);document.querySelector('.compactDashboardMain')?.classList.toggle('dashboardHome',view==='seats');const homeFixedHost=$('homeFixedQuicklinks');if(homeFixedHost){homeFixedHost.replaceChildren();homeFixedHost.hidden=true;homeFixedHost.classList.toggle('generalFixedHeading',view!=='seats');}if(view!=='tools'&&workClockInterval){clearInterval(workClockInterval);workClockInterval=null} syncClassOptions();syncNavOrder();accessNav();cloudRenderQuickClasses();updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('pageSub').textContent=view==='rps'?'選一位學生與老師猜拳，學生自選、老師隨機出拳':view==='seats'?'共用教學教材庫、教師工作區及教學快捷入口':view==='tabletRules'?'國小學生平板領取、操作、安全、歸還完整守則':view==='schedule'?'老師可自行新增與調整教學進度；依教師帳號獨立同步雲端':'所有紀錄依目前所選班級獨立保存';document.querySelectorAll('#nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));statCards();let root=$('content');if(view==='classroom'&&root.querySelector('#movingClassroom')){refreshMovingClassroomCards();return}if(root.querySelector('#movingClassroom'))stopMovingClassroom();root.innerHTML=({assessment:renderAssessment,seats:renderHomeStudentCards,rps:renderRps,labDuty:renderLabDuty,attention:renderAttention,tasks:renderTasks,schedule:renderSchedule,contact:renderContact,points:renderPoints,correction:renderCorrection,board:renderBoard,quiz:renderQuiz,students:renderStudents,classroom:renderClassroom,tools:renderTools,tabletRules:renderTabletRules,classes:renderClassManager,settings:renderSettings,access:renderAccess,accessDenied:()=>'<section class="panel"><h2>🔒 此帳戶沒有此功能的使用權限</h2><p>請聯絡系統管理員開放功能。</p></section>'}[view])();if(root)root.scrollTop=0;if(view==='seats'){const fixedHost=$('homeFixedQuicklinks');const homeHeading=root.querySelector('.homeTeachingMaterials .panelHead')||root.querySelector('.homeWorkspace .panelHead');if(fixedHost&&homeHeading){fixedHost.replaceChildren(homeHeading);fixedHost.hidden=false;}}else{const fixedHost=$('homeFixedQuicklinks');const selector=view==='classroom'?'.movingRoomToolbar':view==='tools'?'.animalToolHead':view==='tabletRules'?'.tabletHero':'.panelHead';const sectionHeading=root.querySelector(selector);if(fixedHost&&sectionHeading){fixedHost.replaceChildren(sectionHeading);fixedHost.hidden=false;}}if(view==='students'){const statsHost=$('classManagementStatsHost'),stats=$('stats');if(statsHost&&stats){stats.classList.remove('quicklinkStats');statsHost.appendChild(stats)}}if(view==='assessment'){const controls=$('assessmentFixedControls'),host=$('homeFixedQuicklinks');if(controls&&host){host.appendChild(controls);host.classList.add('assessmentFixedHost');}const empty=root.querySelector('section.panel');if(empty&&!empty.textContent.trim())empty.remove()}else $('homeFixedQuicklinks')?.classList.remove('assessmentFixedHost');syncFixedHeadingColor();decorateClassPage();hookView()}
+function render(){if(view==='attendance')view='students';if(view==='redemption')view='points';if(!accessCan(view))view=accessCan('seats')?'seats':'accessDenied';const mascot=$('fixedPageMascot');if(mascot)classMascotSource(mascot,currentClassMascot(),classDisplay(cl));const existingStats=$('stats');const restingPlace=$('statsRestingPlace');if(existingStats&&restingPlace&&existingStats.parentElement!==restingPlace)restingPlace.appendChild(existingStats);document.querySelector('.compactDashboardMain')?.classList.toggle('dashboardHome',view==='seats');const homeFixedHost=$('homeFixedQuicklinks');if(homeFixedHost){homeFixedHost.replaceChildren();homeFixedHost.hidden=true;homeFixedHost.classList.toggle('generalFixedHeading',view!=='seats');}if(view!=='tools'&&workClockInterval){clearInterval(workClockInterval);workClockInterval=null} syncClassOptions();syncNavOrder();accessNav();cloudRenderQuickClasses();updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('pageSub').textContent=view==='rps'?'選一位學生與老師猜拳，學生自選、老師隨機出拳':view==='seats'?'共用教學教材庫、教師工作區及教學快捷入口':view==='tabletRules'?'國小學生平板領取、操作、安全、歸還完整守則':view==='schedule'?'老師可自行新增與調整教學進度；依教師帳號獨立同步雲端':'所有紀錄依目前所選班級獨立保存';document.querySelectorAll('#nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));statCards();let root=$('content');if(view==='classroom'&&root.querySelector('#movingClassroom')){refreshMovingClassroomCards();return}if(root.querySelector('#movingClassroom'))stopMovingClassroom();root.innerHTML=({assessment:renderAssessment,seats:renderHomeStudentCards,rps:renderRps,labDuty:renderLabDuty,attention:renderAttention,tasks:renderTasks,schedule:renderSchedule,contact:renderContact,points:renderPoints,correction:renderCorrection,board:renderBoard,quiz:renderQuiz,students:renderStudents,classroom:renderClassroom,tools:renderTools,tabletRules:renderTabletRules,classes:renderClassManager,settings:renderSettings,access:renderAccess,accessDenied:()=>'<section class="panel"><h2>🔒 此帳戶沒有此功能的使用權限</h2><p>請聯絡系統管理員開放功能。</p></section>'}[view])();if(root)root.scrollTop=0;if(view==='seats'){const fixedHost=$('homeFixedQuicklinks');const homeHeading=root.querySelector('.homeTeachingMaterials .panelHead')||root.querySelector('.homeWorkspace .panelHead');if(fixedHost&&homeHeading){fixedHost.replaceChildren(homeHeading);fixedHost.hidden=false;}}else{const fixedHost=$('homeFixedQuicklinks');const selector=view==='classroom'?'.movingRoomToolbar':view==='tools'?'.animalToolHead':view==='tabletRules'?'.tabletHero':'.panelHead';const sectionHeading=root.querySelector(selector);if(fixedHost&&sectionHeading){fixedHost.replaceChildren(sectionHeading);fixedHost.hidden=false;}}if(view==='students'){const statsHost=$('classManagementStatsHost'),stats=$('stats');if(statsHost&&stats){stats.classList.remove('quicklinkStats');statsHost.appendChild(stats)}}if(view==='assessment'){const controls=$('assessmentFixedControls'),host=$('homeFixedQuicklinks');if(controls&&host){host.appendChild(controls);host.classList.add('assessmentFixedHost');}const empty=root.querySelector('section.panel');if(empty&&!empty.textContent.trim())empty.remove()}else $('homeFixedQuicklinks')?.classList.remove('assessmentFixedHost');syncFixedHeadingColor();decorateClassPage();hookView();if(view==='settings'){fdHealth();$('fdHealthCheck').onclick=async()=>{const b=$('fdHealthCheck');b.disabled=true;try{await cloudFetch('/rest/v1/fundesk_teacher_data?select=revision&limit=1')}catch(e){console.warn(e)}finally{b.disabled=false;fdHealth()}};$('fdHealthBackup').onclick=()=>{fdPendingBackup();const v=localStorage.getItem(fdPendingKey());if(v)download('FunDesk-unsynced.json',v,'application/json');else alert('沒有未同步備份')};$('fdHealthReport').onclick=()=>download('FunDesk-health.json',JSON.stringify({at:new Date().toISOString(),ready:cloudReady,blocked:cloudBlocked,outstanding:cloudOutstanding,lastApi:fdLastApi},null,2),'application/json')}}
 const labGroupOrder=[2,3,4,0,1];
 // 六人組：領取與歸還由不同器材長負責；五人組不分配歸還器材長。
 const labRoleColumns=['組長','副組長','器材長（領取）','習作長','清潔長','器材長（歸還）'];
@@ -1636,17 +1636,18 @@ function answerNativeQuestion(index){const q=currentQuestion,record=quizList.at(
 function loadQuestionBank(){
  const raw=Array.isArray(window.NATURE_QUESTIONS)?window.NATURE_QUESTIONS:[];
  questionBank=[...raw.map((r,i)=>normalizeQuestion(r,i)).filter(q=>q&&['01','02'].includes(q.unitNo)),...UNIT4_EMBEDDED_BANK.map((r,i)=>normalizeQuestion(r,'u4-'+i)).filter(q=>q&&q.unitNo==='04')];
- bankMessage=questionBank.length?'已內建第一、第二、第四單元題庫，正在載入第三單元':'錯誤：第一、第二單元原始題庫沒有載入';
+ bankMessage=questionBank.length?'已內建第一、第二、第四單元題庫，開啟題庫時載入第三單元':'錯誤：第一、第二單元原始題庫沒有載入';
  if(!bankUnits().includes(gameUnit))gameUnit='';
  currentQuestion=null;gameAnswered=false;refreshGameOnly();
- loadCloudQuizUnits();
-}
+ }
+let bankLoadedAt=0;
 async function loadCloudQuizUnits(){
+ if(bankBusy||Date.now()-bankLoadedAt<3600000)return;
  const version=++bankRequestVersion;
  bankBusy=true;
  const url='https://ayvwsexnxvjjcrbtyoof.supabase.co';
  const key='sb_publishable_Z2rS84mJC4BK-h4oLsNNjw_CdQz240L';
- const reports=[], accepted=[];
+ const reports=[], accepted=[];let allOk=true;
  try{
    for(const table of ['quiz_questions','nature_questions']){
      const rows=[];let failure='';
@@ -1659,7 +1660,7 @@ async function loadCloudQuizUnits(){
        rows.push(...page);if(page.length<500)break;
      }
      if(version!==bankRequestVersion)return;
-     if(failure){reports.push(`${table}：${failure}`);continue}
+     if(failure){allOk=false;reports.push(`${table}：${failure}`);continue}
      let unmatched=0,invalid=0,otherUnit=0,found3=0,found4=0;
      rows.forEach((row,i)=>{
        const code=decodeUnitActivity(row);
@@ -1672,6 +1673,7 @@ async function loadCloudQuizUnits(){
      reports.push(`${table}：讀取 ${rows.length} 筆，第三單元 ${found3} 題、第四單元 ${found4} 題；其他單元或無法分類 ${otherUnit} 筆，題目／選項／答案不完整 ${invalid} 筆`);
    }
    if(version!==bankRequestVersion)return;
+   if(allOk)bankLoadedAt=Date.now();
    const ids=new Set(questionBank.map(q=>q.unitNo+':'+q.text.trim()));
    accepted.forEach(q=>{const id=q.unitNo+':'+q.text.trim();if(!ids.has(id)){ids.add(id);questionBank.push(q)}});
    const n3=questionBank.filter(q=>q.unitNo==='03').length,n4=questionBank.filter(q=>q.unitNo==='04').length;
@@ -1682,9 +1684,10 @@ async function loadCloudQuizUnits(){
    if(version!==bankRequestVersion)return;
    bankMessage='第一、第二單元可用；雲端讀取發生錯誤';
    bankCloudNotice='錯誤：'+String(err?.message||err)+'；'+reports.join('；');
- }finally{if(version===bankRequestVersion){bankBusy=false;refreshGameOnly()}}
+ }finally{if(version===bankRequestVersion){if(!bankLoadedAt||Date.now()-bankLoadedAt>=3600000)bankLoadedAt=Date.now()-3300000;bankBusy=false;refreshGameOnly()}}
 }
 function hookNativeQuiz(){
+ if(!bankBusy&&Date.now()-bankLoadedAt>=3600000)void loadCloudQuizUnits();
  const chooseUnit=value=>{gameUnit=value;gameActivity='';currentQuestion=null;gameAnswered=false;refreshGameOnly()};
  const select=$('quizUnit');if(select)select.onchange=e=>chooseUnit(e.target.value);
  document.querySelectorAll('[data-select-unit]').forEach(b=>b.onclick=()=>chooseUnit(b.dataset.selectUnit));
@@ -2845,7 +2848,7 @@ async function teacherChangeOwnPassword(event){
  }finally{button.disabled=false}
 }
 
-function renderSettings(){let count=CLASSES.reduce((a,c)=>a+db.classes[c].students.length,0);return fdProfileMarkup()+`<section class="panel"><div class="panelHead"><h2>資料備份與匯入</h2><span class="pill warn">教師雲端同步模式</span></div><div class="notice">已啟用教師登入及 Supabase 雲端同步。每個班級分開保存，共用實驗座位模板另存；離開教室前請確認右上角顯示「已同步」，並於公用電腦登出。舊瀏覽器資料不會自動上傳。</div><div class="actions"><button class="btn" id="exportJson">下載所有班級備份 JSON</button><button class="btn outline" id="importJson">從備份還原 JSON</button><button class="btn outline" data-csv="pending">匯出目前班級待追蹤 CSV</button></div><p class="hint">目前 ${activeCodes().length} 班，合計 ${count} 筆學生名單（含示範資料）；請留意學校個資安全規範、教師帳號保護及資料備份。</p></section><section class="panel"><h2>🔐 教師登入密碼</h2><p class="hint">僅修改自己登入 FunDesk 使用的 Supabase Auth 密碼，不影響其他教師或班級資料。密碼不會寫入 FunDesk 資料表。</p><form id="teacherChangePasswordForm"><div class="formgrid"><label>目前登入密碼<input id="teacherCurrentPassword" type="password" autocomplete="current-password" required></label><label>新密碼<input id="teacherNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="至少 12 字元"></label><label>確認新密碼<input id="teacherConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div><p class="hint">建議使用至少 12 字元且不重複使用的密碼。修改後請使用新密碼重新登入。</p><div class="actions"><button class="btn" type="submit" id="teacherPasswordSubmit">更新我的登入密碼</button></div><p role="status" id="teacherPasswordStatus" aria-live="polite"></p></form></section><section class="panel"><h2>🔐 動態教室密碼</h2><p class="hint">用於老師餵食，以及學生名片解鎖更換頭像。密碼不會直接顯示，請妥善保管。</p><div class="formgrid"><label>目前密碼<input id="feedOldPassword" type="password" autocomplete="off"></label><label>新密碼<input id="feedNewPassword" type="password" autocomplete="new-password" placeholder="至少 5 位數字"></label><label>確認新密碼<input id="feedNewPasswordConfirm" type="password" autocomplete="new-password"></label></div><div class="actions"><button class="btn" type="button" id="feedPasswordSave">修改動態教室密碼</button></div></section><section class="panel"><h2>資料維護</h2><p class="hint">刪除示範資料或重新設定前，務必先下載 JSON 備份。</p><div class="actions"><button class="btn danger" id="resetClass">重設 ${classDisplay(cl)}全部資料</button></div></section>`}
+function renderSettings(){let count=CLASSES.reduce((a,c)=>a+db.classes[c].students.length,0);return fdProfileMarkup()+`<section class="panel"><h2>系統健康中心</h2><p id="fdHealthStatus" role="status">等待檢查</p><div class="actions"><button class="btn outline" id="fdHealthCheck">檢查連線</button><button class="btn outline" id="fdHealthBackup">下載未同步備份</button><button class="btn outline" id="fdHealthReport">下載診斷報告</button></div><p class="hint">診斷報告不包含學生資料；未同步備份含個資，請妥善保存。</p></section><section class="panel"><div class="panelHead"><h2>資料備份與匯入</h2><span class="pill warn">教師雲端同步模式</span></div><div class="notice">已啟用教師登入及 Supabase 雲端同步。每個班級分開保存，共用實驗座位模板另存；離開教室前請確認右上角顯示「已同步」，並於公用電腦登出。舊瀏覽器資料不會自動上傳。</div><div class="actions"><button class="btn" id="exportJson">下載所有班級備份 JSON</button><button class="btn outline" id="importJson">從備份還原 JSON</button><button class="btn outline" data-csv="pending">匯出目前班級待追蹤 CSV</button></div><p class="hint">目前 ${activeCodes().length} 班，合計 ${count} 筆學生名單（含示範資料）；請留意學校個資安全規範、教師帳號保護及資料備份。</p></section><section class="panel"><h2>🔐 教師登入密碼</h2><p class="hint">僅修改自己登入 FunDesk 使用的 Supabase Auth 密碼，不影響其他教師或班級資料。密碼不會寫入 FunDesk 資料表。</p><form id="teacherChangePasswordForm"><div class="formgrid"><label>目前登入密碼<input id="teacherCurrentPassword" type="password" autocomplete="current-password" required></label><label>新密碼<input id="teacherNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="至少 12 字元"></label><label>確認新密碼<input id="teacherConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label></div><p class="hint">建議使用至少 12 字元且不重複使用的密碼。修改後請使用新密碼重新登入。</p><div class="actions"><button class="btn" type="submit" id="teacherPasswordSubmit">更新我的登入密碼</button></div><p role="status" id="teacherPasswordStatus" aria-live="polite"></p></form></section><section class="panel"><h2>🔐 動態教室密碼</h2><p class="hint">用於老師餵食，以及學生名片解鎖更換頭像。密碼不會直接顯示，請妥善保管。</p><div class="formgrid"><label>目前密碼<input id="feedOldPassword" type="password" autocomplete="off"></label><label>新密碼<input id="feedNewPassword" type="password" autocomplete="new-password" placeholder="至少 5 位數字"></label><label>確認新密碼<input id="feedNewPasswordConfirm" type="password" autocomplete="new-password"></label></div><div class="actions"><button class="btn" type="button" id="feedPasswordSave">修改動態教室密碼</button></div></section><section class="panel"><h2>資料維護</h2><p class="hint">刪除示範資料或重新設定前，務必先下載 JSON 備份。</p><div class="actions"><button class="btn danger" id="resetClass">重設 ${classDisplay(cl)}全部資料</button></div></section>`}
 function hookView(){if(view==='assessment'){bindAssessment();return}if(view==='access'){accessBind();return}if(view==='classroom'){startMovingClassroom();return}if(view==='rps')bindRps();if(view==='labDuty'){bindLabDuty();return}if(view==='contact'){contactBind();return}if(view==='seats'){bindLabDuty();bindQuickOrder();const customButton=$('addCustomQuick');if(customButton){customButton.hidden=!customQuickAllowed();customButton.onclick=()=>openCustomQuickSettings();customQuickSyncNotice()};const editLinksButton=$('editQuickLinks');if(editLinksButton)editLinksButton.onclick=openLinkSettings;document.querySelectorAll('[data-edit-links]').forEach(x=>x.onclick=openLinkSettings);document.querySelectorAll('[data-fundesk-monopoly]').forEach(x=>x.addEventListener('click',openFunDeskMonopoly));document.querySelectorAll('[data-fundesk-king]').forEach(x=>x.addEventListener('click',openFunDeskKing));document.querySelectorAll('[data-fundesk-memory]').forEach(x=>x.addEventListener('click',openFunDeskMemory));document.querySelectorAll('[data-fundesk-line]').forEach(x=>x.addEventListener('click',openFunDeskLine));document.querySelectorAll('a.quickLink').forEach(a=>{if(a.getAttribute('href')?.includes('/memory-game/index.html'))a.addEventListener('click',()=>{try{const url=new URL(a.href);if(url.origin!==location.origin||url.pathname!=='/science-fundesk/memory-game/index.html')return;const pet=db.classes[cl]?.classPetType;if(pet&&ROOM_PETS.some(p=>p.id===pet))url.searchParams.set('pet',pet);else url.searchParams.delete('pet');a.href=url.href}catch(e){}})})}document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{if(!accessCan(b.dataset.goto))return alert('🔒 此功能未開放');view=b.dataset.goto;render();if(view==='access')void accessReload()});document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openStudent(b.dataset.open));document.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>exportCsv(b.dataset.csv));if(view==='points'){
  const toggleLast=$('toggleSeatLastRow');
  if(toggleLast)toggleLast.onclick=()=>{
@@ -3461,16 +3464,18 @@ function cloudValidatedConfig(){
  if(key.split('.').length===3){try{const p=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.role==='service_role')throw Error('禁止使用 service_role 金鑰')}catch(e){if(String(e.message).includes('service_role'))throw e}}
  return {url,key};
 }
+let fdLastApi={};
 async function cloudFetch(path,opts={},isAuth=false,retry=true){
+ const started=performance.now();
  const {url,key}=cloudValidatedConfig();
  const headers={'apikey':key,...(opts.body?{'Content-Type':'application/json'}:{}),...(opts.headers||{})};
  if(!isAuth&&cloudSession?.access_token)headers.Authorization='Bearer '+cloudSession.access_token;
  let response;
- try{response=await fetch(url+path,{...opts,headers,cache:'no-store'})}catch(e){throw Error('無法連接 Supabase。請檢查網路、URL 或瀏覽器封鎖設定：'+e.message)}
+ try{response=await fetch(url+path,{...opts,headers,cache:'no-store',signal:opts.signal||AbortSignal.timeout(45000)});fdLastApi={status:response.status,ms:Math.round(performance.now()-started),at:new Date().toISOString()}}catch(e){fdLastApi={status:'network',ms:Math.round(performance.now()-started),at:new Date().toISOString()};throw Error('無法連接 Supabase。請檢查網路、URL 或瀏覽器封鎖設定：'+e.message)}
  if(response.status===401&&!isAuth&&retry&&cloudSession?.refresh_token){await cloudRefresh();return cloudFetch(path,opts,false,false)}
  const content=await response.text();let result;
  try{result=content?JSON.parse(content):null}catch{result=content}
- if(!response.ok)throw Error(`HTTP ${response.status}：${typeof result==='object'?(result.message||JSON.stringify(result)):result}`);
+ if(!response.ok){const e=Error(`HTTP ${response.status}：${typeof result==='object'?(result.message||JSON.stringify(result)):result}`);e.httpStatus=response.status;throw e}
  return result;
 }
 async function cloudRefresh(){
@@ -3547,7 +3552,7 @@ async function cloudLoad(){
  cloudSnapshots[row.class_code]=JSON.stringify(row.payload);cloudRevisions[row.class_code]=Number(row.revision||0);
  }
  db=fresh;if(!activeCodes().length){db.classMeta[CLASSES[0]].active=true}if(!activeCodes().includes(cl))cl=activeCodes()[0];if(!db.labTemplate)db.labTemplate=DEFAULT_LAB_TEMPLATE.map(g=>[...g]);
- cloudBlocked=false;cloudReady=true;await accessLoad();await customQuickLoadCloud();cloudUnlock();
+ cloudBlocked=false;cloudReady=true;cloudUnlock();void customQuickLoadCloud().then(()=>{if(view==='seats'&&cloudReady)render()}).catch(console.warn);
 }
 function cloudInitWizard(){
  cloudReady=false;document.body.classList.add('cloud-locked');
@@ -3590,8 +3595,25 @@ function cloudUnlock(){
  }
  pollReplyNotices();
 }
+function fdPendingKey(){return 'fd-unsynced-v1:'+String(cloudSession?.user?.id||'')}
+function fdPendingBackup(){if(!cloudSession?.user?.id)return false;try{const changes=cloudIds().filter(c=>JSON.stringify(cloudPayload(c))!==cloudSnapshots[c]).map(c=>({code:c,revision:cloudRevisions[c]||0,payload:cloudPayload(c)}));if(!changes.length)return true;localStorage.setItem(fdPendingKey(),JSON.stringify({at:new Date().toISOString(),changes}));return true}catch(e){console.warn('本機備份失敗',e);return false}}
+async function fdSaveRevision(code,payload,expected){
+ const body=JSON.stringify({p_class_code:code,p_payload:payload,p_expected_revision:expected});
+ try{return await cloudFetch('/rest/v1/rpc/fundesk_save_teacher_data',{method:'POST',body})}catch(e){
+ if(e.httpStatus&&!([502,503,504].includes(e.httpStatus)))throw e;
+ await new Promise(resolve=>setTimeout(resolve,1500+Math.random()*1000));
+ const rows=await cloudFetch('/rest/v1/fundesk_teacher_data?select=payload,revision&class_code=eq.'+encodeURIComponent(code));
+ if(!Array.isArray(rows))throw e;
+ const row=rows[0],revision=Number(row?.revision||0);
+ const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+ if(row&&revision===expected+1&&canonical(row.payload)===canonical(payload))return revision;
+ if(revision!==expected)throw Error('雲端版本已變更，請備份後核對');
+ return cloudFetch('/rest/v1/rpc/fundesk_save_teacher_data',{method:'POST',body});
+ }}
+function fdHealth(){const el=$('fdHealthStatus');if(!el)return;el.textContent='雲端：'+(cloudBlocked?'未同步':cloudReady?'已連線':'未就緒')+'｜待儲存：'+cloudOutstanding+'｜最近 API：'+(fdLastApi.status||'—')+' / '+(fdLastApi.ms??'—')+' ms';}
 function cloudQueueSave(){
- if(!cloudReady||cloudBlocked)return Promise.resolve();
+ if(!cloudReady)return Promise.resolve();
+ if(cloudBlocked){fdPendingBackup();return Promise.resolve()}
  cloudOutstanding++;
  cloudStatus('⏳ 儲存到雲端中…');
  cloudQueue=cloudQueue.then(async()=>{
@@ -3600,12 +3622,13 @@ function cloudQueueSave(){
    const payload=cloudPayload(code),serialized=JSON.stringify(payload);
    if(cloudSnapshots[code]===serialized)continue;
    // RPC performs optimistic revision check: rejects simultaneous overwrites from another computer.
-   const revision=await cloudFetch('/rest/v1/rpc/fundesk_save_teacher_data',{method:'POST',body:JSON.stringify({p_class_code:code,p_payload:payload,p_expected_revision:cloudRevisions[code]||0})});
+   const revision=await fdSaveRevision(code,JSON.parse(serialized),cloudRevisions[code]||0);
    if(typeof revision!=='number')throw Error('雲端版本回傳異常，已停止儲存');
    cloudSnapshots[code]=serialized;cloudRevisions[code]=revision;
   }
  }).catch(err=>{
   cloudBlocked=true;
+  fdPendingBackup();
   cloudStatus('⚠️ 雲端未同步，請備份並重新登入',true);
   alert('雲端儲存未完成！請先在「資料管理」匯出 JSON 備份，不要直接關閉頁面。\n原因：'+cloudErr(err)+'\n\n若其他電腦修改過資料，為避免覆蓋，必須重新載入雲端。');
  }).finally(()=>{cloudOutstanding--;if(!cloudBlocked&&cloudOutstanding===0)cloudStatus('✅ 雲端已同步')});
