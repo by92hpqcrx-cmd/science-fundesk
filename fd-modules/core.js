@@ -3341,7 +3341,7 @@ async function sendContactMessage(){
  }catch(err){status.textContent=/PGRST202|HTTP 404/.test(String(err?.message))?'請先啟用留言區。':'送出失敗，請再試一次。';}
  finally{contactMessageBusy=false;button.disabled=false;}
 }
-setInterval(()=>{if(!document.hidden&&view==='contact')contactRefreshReplies()},20000);
+setInterval(()=>{if(!document.hidden&&view==='contact')contactRefreshReplies()},60000);
 function loadContactNames(names){
  for(const [id,key] of [['contactSubjectName','subject'],['contactHomeroomName','homeroom']]){
   const field=$(id),value=names[key]||'';
@@ -3611,14 +3611,15 @@ function cloudQueueSave(){
 }
 // Refresh remote tablet edits only when the teacher computer has no unsaved cloud writes.
 // Never replace local unsaved data with a remote snapshot.
-let remotePollBusy=false;
+let remotePollBusy=false,remotePollNext=0,remotePollFailures=0;
 async function cloudPollRemotePoints(){
- if(remotePollBusy||!cloudReady||cloudBlocked||cloudOutstanding>0||document.hidden)return;
+ if(Date.now()<remotePollNext||remotePollBusy||!cloudReady||cloudBlocked||cloudOutstanding>0||document.hidden)return;
  remotePollBusy=true;
  try{
   await cloudQueue;
   if(!cloudReady||cloudBlocked||cloudOutstanding>0)return;
   const rows=await cloudGetAll();if(!cloudReady||cloudBlocked||cloudOutstanding>0||!Array.isArray(rows))return;
+  remotePollFailures=0;
   let changed=false,pending=false;
   for(const row of rows){
    const code=row.class_code,revision=Number(row.revision||0);
@@ -3643,10 +3644,10 @@ async function cloudPollRemotePoints(){
    else contactStatus('✅ 平板加扣點已同步，聯絡簿編輯內容未被覆蓋');
    cloudStatus('✅ 已接收平板最新紀錄');
   }
- }catch(e){console.warn('FunDesk 平板同步檢查失敗：',e)}
+ }catch(e){remotePollNext=Date.now()+Math.min(300000,30000*2**Math.min(++remotePollFailures,4));console.warn('FunDesk 平板同步檢查失敗：',e)}
  finally{remotePollBusy=false}
 }
-setInterval(cloudPollRemotePoints,8000);
+setInterval(cloudPollRemotePoints,30000);
 window.addEventListener('focus',cloudPollRemotePoints);
 async function cloudBoot(){
  const requestedUrl=new URL(location.href);const requested=requestedUrl.searchParams.get('class');if(requested&&/^[A-Za-z0-9_-]{1,40}$/.test(requested))cl=requested;
@@ -3752,10 +3753,10 @@ async function pollReplyNotices(){
   });
   showReplyNotice();
  }catch(error){
-  if(/PGRST202|HTTP 404/.test(String(error?.message)))replyNoticeNextCheck=Date.now()+60000;
+  replyNoticeNextCheck=Date.now()+120000;
  }finally{replyNoticeBusy=false;}
 }
-setInterval(pollReplyNotices,3000);
+setInterval(pollReplyNotices,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollReplyNotices()});
 
 

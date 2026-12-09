@@ -27,11 +27,14 @@ async function begin(){
   const cancelButton=$('qrCancel');if(cancelButton)cancelButton.onclick=()=>{generation++;host.hidden=true;host.replaceChildren()};
   if(typeof QRCode!=='undefined')new QRCode($('qrCodeImage'),{text:mobile.href,width:210,height:210,correctLevel:QRCode.CorrectLevel.M});
   else $('qrCodeImage').textContent='無法載入 QR Code 元件，請確認網路後重新開啟頁面。';
+  let pollDelay=3000;
   while(current===generation&&Date.now()<until){
-   await delay(2000);
+   await delay(pollDelay);
    if(current!==generation)return;
+   if(Date.now()>=until)break;
    try{
     const rows=await post('/rest/v1/rpc/fundesk_qr_poll',{p_id:id,p_desktop_secret:desktop});
+    pollDelay=3000;
     const result=Array.isArray(rows)?rows[0]:rows;
     if(result?.state==='approved'&&result.auth_token_hash){
      $('qrWait').textContent='授權成功，正在完成教師登入…';
@@ -39,7 +42,7 @@ async function begin(){
      generation++;await window.fundeskQrFinish(session);return;
     }
     if(result?.state==='expired'||result?.state==='invalid')break;
-   }catch(e){if(current===generation&&$('qrWait'))$('qrWait').textContent='連線檢查中：'+e.message}
+   }catch(e){pollDelay=Math.min(15000,pollDelay*2);if(current===generation&&$('qrWait'))$('qrWait').textContent='連線檢查中：'+e.message}
   }
   if(current===generation&&$('qrWait'))$('qrWait').textContent='QR Code 已過期，請重新產生。';
  }catch(e){if(current===generation)host.innerHTML='<p role="alert">掃碼登入尚未啟用或連線失敗：'+esc(e.message)+'</p><button type="button" id="qrRetry">重試</button>';const retryButton=$('qrRetry');if(retryButton)retryButton.onclick=begin}

@@ -165,10 +165,11 @@ async function load(quiet=false){
  else refreshStudentPet();
  setSync("✅ 學生端已連線");
 }
+let pollNext=0,pollFailures=0;
 async function poll(){
- if(reading||busy||document.hidden)return;
+ if(Date.now()<pollNext||reading||busy||document.hidden)return;
  reading=true;
- try{await load(true)}catch{setSync("⚠️ 暫無法同步",true)}
+ try{await load(true);pollFailures=0}catch{pollNext=Date.now()+Math.min(300000,30000*2**Math.min(++pollFailures,4));setSync("⚠️ 暫無法同步",true)}
  finally{reading=false}
 }
 async function action(kind,args){
@@ -443,7 +444,7 @@ $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener("fullscreenchange",()=>{$("fullscreen").textContent=document.fullscreenElement?"⛶ 退出全螢幕":"⛶ 全螢幕"});
 window.addEventListener("resize",()=>{if(data)renderWalkers()});
 renderFoods();
-setInterval(poll,8000);
+setInterval(poll,30000);
 window.addEventListener("focus",poll);
 load().then(()=>{$("login").hidden=true}).catch(err=>{$("login").hidden=false;$("loginForm").innerHTML='<h2>⚠️ 無法載入學生端動態教室</h2><p>'+esc(err.message)+'</p><p class="hint">請通知科任老師在 Supabase SQL Editor 執行 student-classroom-setup.sql，並在 FunDesk 聯絡簿啟用學生動態教室。</p><button class="btn" type="button" onclick="location.reload()">重新整理</button>'});
 })();
