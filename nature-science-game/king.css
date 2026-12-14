@@ -1,0 +1,149 @@
+:root{font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:#23423c;background:#eaf7f1}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 12% 15%,#fff8db 0 7%,transparent 32%),radial-gradient(circle at 90% 85%,#d4eefa,transparent 36%),#eaf7f1}
+button,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.hidden{display:none!important}
+.shell{max-width:880px;margin:18px auto 32px;padding:0 16px}.brand{display:flex;align-items:center;gap:12px;padding:8px 8px 15px}.brandIcon{font-size:37px}.brand strong{display:block;font-size:24px}.brand small{font-size:13px;color:#668179}.brand #fullBtn{margin-left:auto}
+.chalkboard{position:relative;background:linear-gradient(160deg,#286044,#18412f);border:12px solid #bd8554;box-shadow:0 13px 0 #9d693a,0 23px 30px #2849353b;outline:3px solid #eac49a;border-radius:24px;padding:24px clamp(14px,4vw,37px) 32px;color:#fffdf1}
+h1{margin:4px auto 5px;text-align:center;font-size:clamp(28px,5vw,43px);letter-spacing:2px;color:#ffdf9e;text-shadow:2px 2px #154331}h2{font-size:clamp(24px,3.4vw,34px);line-height:1.35}
+.subtitle{text-align:center;margin:6px 0 12px;font-weight:800;font-size:19px}.chalkArt{font-size:clamp(34px,6vw,52px);text-align:center;letter-spacing:5px;filter:drop-shadow(0 4px 0 #153f29)}.chalkCorner{position:absolute;color:#f8eab3;font-size:22px}.tl{left:13px;top:9px}.tr{right:13px;top:9px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:21px 0}.mode{background:#e9f7ef;color:#225c47;border:4px solid #8dc8a7;border-radius:17px;padding:14px 7px;min-height:112px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;box-shadow:0 5px 0 #12452e}.mode b{font-size:clamp(16px,2.2vw,22px)}.mode span{font-size:12px;line-height:1.4}.mode.picked{background:#fff1b3;color:#64451c;border-color:#ffe29a;transform:translateY(-2px);box-shadow:0 7px 0 #11402d}
+.connection{font-size:13px;text-align:center;line-height:1.5;background:#ffffff1b;padding:10px;border-radius:12px}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px auto;max-width:620px}label{display:flex;flex-direction:column;gap:5px;font-weight:850;color:#fcf9df;font-size:14px}select{border-radius:10px;border:2px solid #b5d9b8;background:#f8fff6;color:#23493d;min-width:0;width:100%;padding:10px;font-weight:800}.subnote{text-align:center;min-height:18px}.start{display:block;background:linear-gradient(#ffe9a2,#f6bd59);color:#60411e;border:0;border-radius:17px;padding:13px 29px;font-size:22px;font-weight:1000;margin:14px auto 0;box-shadow:0 5px #a56d28}
+.roster{margin-top:13px;padding:14px;border:2px solid #9bd8b9;border-radius:14px;background:#0f372b}.roster label{max-width:410px}.playerPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-top:13px}.student{display:flex;gap:5px;align-items:center;text-align:left;background:#f0fff4;color:#235741;border:3px solid #bddbcc;border-radius:12px;padding:7px;min-width:0;font-weight:750}.student.selected{background:#fff1b6;border-color:#ffca64}.student img{width:36px;height:36px;object-fit:contain}.student span{font-size:13px}.student small{display:block;font-size:11px}.gameTop{display:flex;justify-content:space-between;gap:7px;align-items:center;flex-wrap:wrap;font-weight:1000;font-size:19px;color:#ffdf99}#topic{text-align:center;color:#d1f2dc;font-weight:800}#question{text-align:center;min-height:100px}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.options button{background:#fffcf2;color:#1e4436;border:3px solid #c4dbb6;border-radius:15px;padding:15px;text-align:left;font-size:clamp(16px,2.2vw,22px);font-weight:900;min-height:79px}.options button.correct{background:#b5f0c9;border-color:#52b979}.options button.wrong{background:#ffcece;border-color:#e47d7d}
+.feedback{font-size:clamp(16px,2.1vw,23px);font-weight:800;text-align:center;color:#fff3b2;white-space:pre-wrap}.gameControls{display:flex;gap:9px;justify-content:center;align-items:center}
+.contestants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}.contestant{border:2px solid #a1d2b1;background:#fff9e9;color:#244735;border-radius:14px;padding:11px;text-align:center}.contestant strong{display:block;font-size:17px}.contestant small{display:block;margin-bottom:7px}.answerBtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.answerBtns button{padding:11px 0;font-weight:900;background:#d0ebdd;border:0;border-radius:8px;color:#24553d}.answerBtns button.chosen{background:#f8d16c}#game .small,#fullBtn{background:#e3f8ec;border:1px solid #7abfa0;border-radius:10px;color:#256448;font-weight:800;padding:9px 13px}
+#ranking{font-size:19px;max-width:540px;margin:15px auto}.rankLine{background:#ffffff1a;border:2px solid #ffffff44;border-radius:11px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:8px}#saveStatus{text-align:center;line-height:1.6;white-space:pre-wrap;color:#ffe6a5}#fireworks{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:200}#fireworks span{position:absolute;top:-5%;left:var(--x);width:11px;height:11px;background:var(--c);animation:fall var(--d) linear forwards}@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg);opacity:0}}
+@media(max-width:620px){.shell{padding:0 8px}.chalkboard{border-width:8px;padding:17px 11px 25px}.modes{grid-template-columns:1fr;gap:8px}.mode{min-height:71px;padding:9px;gap:2px}.settings{grid-template-columns:1fr 1fr}.options{grid-template-columns:1fr}.contestants{grid-template-columns:1fr 1fr}.contestant{padding:6px}.answerBtns{gap:2px}.answerBtns button{padding:8px 0}}
+/* 2026-11-21 四模式及平板教師競賽 */
+.modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quitAction{background:#ffe4e6!important;border:2px solid #dc7281!important;color:#8b3241!important}
+.tabletHostGrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:15px;align-items:start;margin:16px 0}
+.tabletJoinCard{background:#fafff0;color:#295641;padding:13px;border:4px solid #c9dfa8;border-radius:16px;text-align:center}
+#tabletQR{background:white;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;min-height:175px}
+#tabletQR img,#tabletQR canvas{max-width:100%;height:auto}
+.tabletURL{font-size:10px;line-height:1.4;overflow-wrap:anywhere;margin-top:8px}
+.tabletLiveBoard{background:#104533;border:2px solid #7db697;border-radius:14px;padding:12px;min-height:190px}
+.tabletLiveBoard h2{font-size:22px;margin:0 0 10px;color:#ffe5a1}
+.tabletRank{display:flex;justify-content:space-between;gap:9px;border-bottom:1px solid #ffffff40;padding:7px 0;font-size:18px}
+#tabletRoster{font-size:12px;color:#c4f0d5;line-height:1.65}
+#tabletPlayerCount{font-weight:800;color:#f9dc95}
+.tabletQuestionPanel{background:#12442f;border-radius:17px;padding:15px;margin-top:12px}
+#tabletQuestion{font-size:clamp(23px,3.2vw,40px);text-align:center;line-height:1.4}
+#tabletAnswers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tabletAnswer{background:#fffdf3;color:#214a37;border-radius:12px;padding:13px;font-size:20px;font-weight:900}
+.tabletAnswer.right{background:#bcefc9}
+#tabletExplain{white-space:pre-wrap;color:#fff0b5;font-size:21px;font-weight:800}
+.tabletHostControls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;padding:10px}
+.tabletHostControls .small{padding:13px;background:#e2f6e8;color:#26593f;border:0;border-radius:12px;font-weight:900}
+#tabletHost{max-width:none}
+@media(max-width:620px){.modes{grid-template-columns:1fr}.tabletHostGrid{grid-template-columns:1fr}#tabletAnswers{grid-template-columns:1fr}.tabletRank{font-size:15px}}
+
+/* 平板競賽進行中，加入 QR Code 固定於競賽面板的右上角 */
+@media(min-width:621px){
+ .tabletHostGrid{grid-template-columns:minmax(0,1fr) 210px}
+ .tabletJoinCard{order:2;position:sticky;top:12px;z-index:3}
+ .tabletLiveBoard{order:1}
+}
+@media(max-width:620px){
+ .tabletJoinCard{order:0}
+ .tabletLiveBoard{order:1}
+}
+
+/* 平板競賽：教師端全螢幕真正鋪滿寬高，保留 QR、前三名與控制鈕 */
+body:fullscreen,body:has(#tabletHost:fullscreen){margin:0;overflow:hidden}
+#tabletHost:fullscreen{
+ box-sizing:border-box;width:100vw;max-width:none;min-width:0;height:100dvh;min-height:0;
+ margin:0;padding:clamp(9px,1.2vh,20px) clamp(12px,1.5vw,32px);
+ border-radius:0;display:flex!important;flex-direction:column;gap:clamp(4px,.8vh,12px);
+ overflow:hidden;background:#19513c;color:#fff;
+}
+#tabletHost:fullscreen .gameTop{flex:0 0 auto;font-size:clamp(17px,2.1vw,30px)}
+#tabletHost:fullscreen #tabletStatus{flex:0 0 auto;margin:0;font-size:clamp(12px,1.2vw,18px)}
+#tabletHost:fullscreen .tabletHostGrid{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,15vw);
+ align-items:stretch;gap:clamp(8px,1vw,18px);height:auto;flex:0 0 clamp(105px,19vh,205px);
+ min-height:0;margin:0;overflow:hidden;
+}
+#tabletHost:fullscreen .tabletJoinCard{order:2;position:static;min-height:0;overflow:hidden;padding:clamp(5px,.8vw,10px);display:flex;flex-direction:column;align-items:center;gap:3px}
+#tabletHost:fullscreen #tabletQR{width:min(12vw,15vh,145px);height:min(12vw,15vh,145px);min-height:0;flex:0 0 auto;padding:5px}
+#tabletHost:fullscreen #tabletQR img,#tabletHost:fullscreen #tabletQR canvas{max-width:100%;max-height:100%;object-fit:contain}
+#tabletHost:fullscreen .tabletURL{display:none}
+#tabletHost:fullscreen .tabletJoinCard small{font-size:clamp(9px,.8vw,13px);line-height:1.2}
+#tabletHost:fullscreen .tabletLiveBoard{order:1;min-height:0;overflow:auto;padding:clamp(6px,1vh,13px)}
+#tabletHost:fullscreen .tabletLiveBoard h2{font-size:clamp(17px,2vw,27px);margin:0 0 3px}
+#tabletHost:fullscreen .tabletRank{font-size:clamp(14px,1.5vw,24px);padding:3px 0}
+#tabletHost:fullscreen #tabletPlayerCount{margin:4px 0}
+#tabletHost:fullscreen .tabletQuestionPanel{
+ flex:1 1 0;min-height:0;margin:0;padding:clamp(8px,1.3vw,20px);display:flex;flex-direction:column;gap:clamp(5px,.8vh,11px);
+ overflow:hidden;
+}
+#tabletHost:fullscreen #tabletQuestion{flex:0 1 auto;min-height:0;max-height:27%;overflow:auto;margin:0;font-size:clamp(24px,3.6vw,52px);line-height:1.22}
+#tabletHost:fullscreen #tabletAnswers{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(6px,1vw,14px)}
+#tabletHost:fullscreen .tabletAnswer{min-height:0;display:flex;align-items:center;font-size:clamp(18px,2.65vw,37px);line-height:1.25;padding:clamp(6px,1vw,18px);overflow:auto;overflow-wrap:anywhere}
+#tabletHost:fullscreen #tabletExplain{flex:0 0 auto;max-height:15%;overflow:auto;font-size:clamp(14px,1.5vw,23px);margin:0}
+#tabletHost:fullscreen .tabletHostControls{flex:0 0 auto;margin:0;padding:0;gap:clamp(5px,1vw,14px)}
+#tabletHost:fullscreen .tabletHostControls button{margin:0;font-size:clamp(15px,1.5vw,22px);padding:clamp(7px,1.1vh,14px)}
+@media(max-width:620px){
+ #tabletHost:fullscreen .tabletHostGrid{grid-template-columns:minmax(0,1fr) 110px}
+ #tabletHost:fullscreen #tabletAnswers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tabletHost:fullscreen #tabletQR{width:96px;height:96px}
+ #tabletHost:fullscreen .tabletJoinCard small{display:none}
+}
+@media(max-height:580px){
+ #tabletHost:fullscreen .tabletHostGrid{flex-basis:95px}
+ #tabletHost:fullscreen #tabletQR{width:80px;height:80px}
+ #tabletHost:fullscreen .tabletJoinCard small{display:none}
+ #tabletHost:fullscreen #tabletQuestion{max-height:20%}
+}
+
+/* 2026-11-27 平板競賽：兩層資訊與五名頭像 */
+.tabletLiveBoard{min-height:0;text-align:left}
+.tabletInfoLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#tabletPlayerCount{margin:0;font-size:clamp(14px,1.7vw,25px)}
+#tabletManage{background:#fff0bf;color:#34543b;border:0;padding:6px 12px;border-radius:9px;font-weight:800;cursor:pointer}
+#tabletTop3{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabletRank{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;text-align:center;border:1px solid #a8d4b577;border-radius:9px;background:#ffffff10;padding:5px;font-size:clamp(11px,1.3vw,20px)}
+.tabletRank strong{overflow-wrap:anywhere;line-height:1.2}
+.rankAvatar{display:block;width:clamp(25px,4vw,58px);height:clamp(25px,4vw,58px);object-fit:contain;border-radius:50%;background:#fff9e8;color:#274b38;font-size:24px}
+.rankMedal{font-weight:900;color:#ffe9a2}
+.rankEmpty{color:#a4c5af}
+#tabletManageDialog{width:min(90vw,560px);max-height:85dvh;border:2px solid #84b9a0;border-radius:16px;background:#f7fff9;color:#244b38;padding:18px;text-align:left;overflow:auto}
+#tabletManageDialog::backdrop{background:#001a12aa}
+#tabletManageDialog h2{color:#244b38}
+#tabletRoster{max-height:55dvh;overflow:auto;color:#244b38;font-size:17px}
+.tabletMember{display:flex;align-items:center;justify-content:space-between;padding:7px;border-bottom:1px solid #d2e7d7}
+.tabletMember button{background:#ffe2e2;color:#a52c2c;border:1px solid #e5b1b1;border-radius:8px;padding:6px 12px;cursor:pointer}
+#tabletManageClose{margin-top:12px;padding:8px 15px;border-radius:8px;background:#d8efde;border:0;color:#244b38;cursor:pointer}
+#tabletHost:fullscreen .tabletLiveBoard{overflow:visible}
+#tabletHost:fullscreen .tabletHostGrid{flex-basis:clamp(140px,23vh,235px)}
+#tabletHost:fullscreen .tabletRank{font-size:clamp(12px,1.35vw,21px);padding:3px}
+#tabletHost:fullscreen .rankAvatar{width:clamp(24px,5vh,52px);height:clamp(24px,5vh,52px)}
+@media(max-height:550px){#tabletHost:fullscreen .tabletHostGrid{flex-basis:115px}#tabletHost:fullscreen .rankAvatar{width:23px;height:23px}#tabletHost:fullscreen .tabletRank{gap:1px;font-size:11px}#tabletHost:fullscreen .tabletInfoLine{margin-bottom:2px}}
+
+/* 2026-12-01 competition layout */
+.competitionPick{display:flex;flex-direction:column;gap:10px}
+.randomFour{align-self:flex-start;border:2px solid #e6c270;background:#fff1bc;color:#24533e;border-radius:10px;padding:9px 16px;font-weight:900}
+.fourPlayerRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0}
+.fourPlayerRow label{min-width:0;max-width:none}.fourPlayerRow select{min-width:0;width:100%;padding:8px 4px;font-size:clamp(12px,1.7vw,17px)}
+:root:fullscreen:has(body.kingCompetitionActive),:root:fullscreen body.kingCompetitionActive{width:100%;height:100%;min-height:0;overflow:hidden;margin:0}
+:root:fullscreen body.kingCompetitionActive .shell{width:100%;height:100dvh;max-width:none;min-height:0;display:flex;flex-direction:column;margin:0;padding:clamp(4px,1vh,10px);gap:4px;overflow:hidden}
+:root:fullscreen body.kingCompetitionActive .brand{flex:0 0 auto;padding:2px 6px;gap:8px}
+:root:fullscreen body.kingCompetitionActive .brandIcon{font-size:clamp(20px,3.5vh,32px)}
+:root:fullscreen body.kingCompetitionActive .brand strong{font-size:clamp(16px,2.6vh,23px)}
+:root:fullscreen body.kingCompetitionActive .brand small{display:none}
+:root:fullscreen body.kingCompetitionActive #game{flex:1 1 0;min-height:0;display:grid;grid-template-rows:auto minmax(0,.3fr) minmax(0,1.55fr) minmax(0,2.4fr) minmax(0,1.05fr) minmax(0,1.6fr) auto;gap:clamp(3px,.8vh,10px);padding:clamp(5px,1vh,12px);border-width:clamp(4px,1vh,9px);border-radius:12px;box-shadow:none;outline:0;overflow:hidden}
+:root:fullscreen body.kingCompetitionActive #game .gameTop{font-size:clamp(13px,2.5vh,27px);flex-wrap:nowrap}
+:root:fullscreen body.kingCompetitionActive #topic,:root:fullscreen body.kingCompetitionActive #question,:root:fullscreen body.kingCompetitionActive #feedback{min-height:0;min-width:0;margin:0;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;display:flex;align-items:center;justify-content:center}
+:root:fullscreen body.kingCompetitionActive #topic{font-size:clamp(12px,2.3vh,25px)}
+:root:fullscreen body.kingCompetitionActive #question{font-size:clamp(20px,min(5.8vw,6.8vh),78px)}
+:root:fullscreen body.kingCompetitionActive #feedback{font-size:clamp(14px,min(3.2vw,3.7vh),40px)}
+:root:fullscreen body.kingCompetitionActive #options{min-height:0;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1vh,12px)}
+:root:fullscreen body.kingCompetitionActive #options button{min-height:0;min-width:0;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;padding:clamp(4px,1vh,12px);font-size:clamp(16px,min(4.4vw,5.8vh),64px);opacity:1}
+:root:fullscreen body.kingCompetitionActive #contestants{grid-template-columns:repeat(4,minmax(0,1fr));min-height:0;min-width:0;margin:0;gap:clamp(3px,.7vw,10px)}
+:root:fullscreen body.kingCompetitionActive .contestant{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);gap:2px;min-height:0;min-width:0;padding:clamp(3px,.7vh,8px);overflow:hidden}
+:root:fullscreen body.kingCompetitionActive .contestant strong,:root:fullscreen body.kingCompetitionActive .contestant small{display:block;min-height:0;min-width:0;margin:0;overflow:hidden;overflow-wrap:anywhere;line-height:1.15;font-size:clamp(11px,min(2.5vw,3.4vh),34px)}
+:root:fullscreen body.kingCompetitionActive .contestant small{font-size:clamp(10px,min(1.8vw,2.5vh),25px)}
+:root:fullscreen body.kingCompetitionActive .answerBtns{min-height:0;min-width:0;grid-auto-rows:minmax(0,1fr);gap:3px}
+:root:fullscreen body.kingCompetitionActive .answerBtns button{min-height:0;min-width:0;padding:0;overflow:hidden;font-size:clamp(12px,min(3vw,4vh),42px)}
+:root:fullscreen body.kingCompetitionActive .gameControls{gap:5px;flex-wrap:nowrap}
+:root:fullscreen body.kingCompetitionActive .gameControls button{margin:0;padding:clamp(4px,.8vh,10px) clamp(6px,1vw,16px);font-size:clamp(11px,2.4vh,23px);box-shadow:none}

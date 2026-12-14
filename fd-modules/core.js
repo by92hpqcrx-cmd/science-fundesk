@@ -373,6 +373,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-guess-wher
 
 function openFunDeskKing(event){
  let url;try{url=new URL(event.currentTarget.getAttribute('href'),location.href)}catch{return}
+ if(url.href==='https://by92hpqcrx-cmd.github.io/nature-science-game/king.html')url=new URL('/nature-science-game/king.html',location.origin);
  if(url.origin!==location.origin||url.pathname!=='/nature-science-game/king.html')return;
  event.preventDefault();
  if(!cloudReady||!cloudSession||cloudBlocked){alert('請先登入 FunDesk，確認雲端同步正常。');return}
