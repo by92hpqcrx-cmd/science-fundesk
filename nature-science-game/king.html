@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自然科學王｜FunDesk 五大模式</title>
+<link rel="stylesheet" href="./king.css?v=20261201-fit4"><style>.king-bank-picker{max-width:620px;margin:12px auto;padding:12px;border:2px solid #9bd8b9;border-radius:14px;background:#164332}.king-bank-heading,.king-bank-unit summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.king-bank-heading strong{font-size:18px;color:#ffdfa1}.king-bank-hint{font-size:13px;margin:7px 0;color:#d9eee2}.king-bank-actions{display:flex;gap:6px;flex-wrap:wrap}.king-bank-actions button{padding:7px 11px;border:1px solid #9bd8b9;border-radius:9px;background:#e7f8ed;color:#20523d;font-weight:800}.king-bank-actions button:last-child{background:#ffe6e6;color:#963b3b;border-color:#e3aaa9}.king-bank-unit{margin:8px 0;border-radius:10px;background:#f5fbef;color:#23493d;overflow:hidden}.king-bank-unit summary{padding:12px;cursor:pointer;list-style:none}.king-bank-unit summary strong:before{content:"▸ ";color:#427d5a}.king-bank-unit[open] summary strong:before{content:"▾ "}.king-bank-unit summary span{font-size:12px;color:#42684f}.king-bank-unit>.king-bank-actions{padding:0 10px 8px}.king-bank-activity{display:flex;flex-direction:row;align-items:center;gap:8px;padding:10px;border-top:1px solid #d6e8d4;color:#23493d;font-size:15px;cursor:pointer}.king-bank-activity:has(input:checked){background:#e2f3e5}.king-bank-activity input{width:20px;height:20px;flex:none;accent-color:#36754e}.king-bank-activity span{flex:1}.king-bank-activity small{white-space:nowrap;color:#42684f}</style></head><body>
+<div id="fireworks" aria-hidden="true"></div>
+<main class="shell">
+<header class="brand"><span class="brandIcon">🦖</span><div><strong>自然科學王</strong><small>FunDesk 五種科學挑戰模式</small></div><button type="button" id="fullBtn" class="small">⛶ 全螢幕</button></header>
+<section id="setup" class="chalkboard">
+<div class="chalkCorner tl">⭐</div><div class="chalkCorner tr">🌟</div>
+<div class="chalkArt" aria-hidden="true">🐻 🐰 🦊 🐼</div>
+<h1>🔬 自然科學王</h1><p class="subtitle">選擇你今天的挑戰模式！</p>
+<div class="modes">
+<button class="mode picked" data-mode="practice"><b>🌱 個人練習</b><span>免登入・不記錄成績</span></button>
+<button class="mode" data-mode="score"><b>🏅 個人計分</b><span>保存到 FunDesk 學生紀錄</span></button>
+<button class="mode" data-mode="competition"><b>🏆 班級競賽</b><span>2～4 人競賽・第一名 +2 點</span></button>
+<button class="mode" data-mode="tablet"><b>📱 平板模式</b><span>掃描 QR Code 同時作答・前三名 +5／+3／+1 點</span></button>
+</div>
+<div class="modes"><button class="mode" data-mode="exam"><b>📝 個人試卷測驗</b><span>教師組卷・掃碼獨立作答・交卷計分</span></button></div><div id="connection" class="connection" aria-live="polite">個人練習可直接開始；計分與競賽請從已登入的 FunDesk 開啟。</div>
+<div id="rosterArea" class="roster hidden"><label>FunDesk 班級<select id="classSelect"></select></label><div id="playerPick" class="playerPick"></div><div id="tabletClassHint" class="hidden">📱 平板模式會開啟教室 QR Code，學生用平板掃碼加入。</div></div>
+<div class="settings">
+<label>科目<select id="subject"><option value="science">🌿 自然</option><option value="math">🔢 數學</option></select></label>
+
+<label>題型<select id="questionType"><option value="all">全部題型</option><option value="2">是非題</option><option value="4">選擇題</option></select></label><label>題數<select id="count"><option value="5">5 題</option><option value="10" selected>10 題</option><option value="15">15 題</option><option value="20">20 題</option></select></label>
+<label>競賽每題時間<select id="duration"><option value="15">15 秒</option><option value="20" selected>20 秒</option><option value="30">30 秒</option><option value="45">45 秒</option></select></label>
+</div>
+<section class="king-bank-picker" aria-label="選擇題庫"><div class="king-bank-heading"><strong>📚 題庫活動（可複選）</strong><div class="king-bank-actions"><button type="button" id="bankSelectAll">全選活動</button><button type="button" id="bankClearAll">取消全部選取</button></div></div><p class="king-bank-hint">點選單元展開活動，可跨單元勾選。</p><div id="activityGroups"></div></section><p id="poolInfo" class="subnote" aria-live="polite"></p><p id="cloudInfo" class="subnote" aria-live="polite">正在讀取線上題庫…</p><button type="button" class="small" id="reloadCloud">↻ 重新整理線上題庫</button>
+<button id="start" class="start">🚀 開始挑戰</button>
+</section>
+<section id="game" class="chalkboard hidden">
+<div class="gameTop"><span id="modeLabel"></span><span id="progress"></span><span id="timer"></span></div>
+<p id="topic"></p><h2 id="question"></h2>
+<div id="options" class="options"></div><p id="feedback" class="feedback" aria-live="polite"></p>
+<div id="contestants" class="contestants hidden"></div>
+<div class="gameControls"><button id="quitGame" class="small quitAction" type="button">✕ 中斷退出（不計成績）</button><button id="reveal" class="small hidden">公布答案</button><button id="next" class="start hidden">下一題</button></div>
+</section>
+<section id="tabletHost" class="chalkboard hidden">
+ <div class="gameTop"><strong>📱 平板即時競賽 <span id="tabletHostClass"></span></strong><div class="gameControls"><button id="tabletFullBtn" type="button" class="small">⛶ 全螢幕</button><button id="tabletAbort" type="button" class="small quitAction">✕ 中斷退出（不計成績）</button></div></div>
+ <p id="tabletStatus" aria-live="polite">正在建立教室…</p>
+ <div class="tabletHostGrid">
+  <section class="tabletJoinCard"><div id="tabletQR"></div><div class="tabletURL" id="tabletJoinURL"></div><small>學生掃描後輸入座號，等待老師開賽；開賽後仍可加入</small></section>
+  <div class="tabletLiveBoard"><div class="tabletInfoLine"><p id="tabletPlayerCount">全班 0 人｜已加入 0 人｜本題完成 0 人</p><button type="button" class="small" id="tabletManage">👥 玩家管理</button></div><div id="tabletTop3" aria-label="目前前五名">尚未開始競賽</div><dialog id="tabletManageDialog"><h2>玩家管理</h2><p>移除後清除該玩家本局成績，學生可重新加入。</p><div id="tabletRoster"></div><button type="button" id="tabletManageClose">關閉</button></dialog></div>
+ </div>
+ <div class="tabletQuestionPanel">
+  <div class="gameTop"><span id="tabletRound">老師可以隨時開始</span><span id="tabletCountdown"></span></div>
+  <h2 id="tabletQuestion">學生可先掃 QR Code 加入</h2>
+  <div id="tabletAnswers"></div><p id="tabletExplain"></p>
+ </div>
+ <div class="tabletHostControls"><button id="tabletStartNow" class="start" type="button">▶ 開始競賽</button><button id="tabletNext" class="small hidden" type="button">⏭️ 下一題（可隨時跳題）</button><button id="tabletFinish" class="small" type="button" disabled>🏁 結束競賽並結算</button></div>
+ </section>
+<section id="examHost" class="chalkboard hidden"><h1 id="examTitle">個人試卷</h1><p id="examConnection"></p><p id="examStatus"></p><div id="examQR" style="background:white;padding:12px;width:max-content"></div><p id="examURL" style="overflow-wrap:anywhere"></p><p>學生掃碼後輸入自己的座號即可加入；請巡視核對試卷上方的姓名與座號。</p><div class="gameControls"><button id="examOpen" class="start">開放作答</button><button id="examFinish" class="small">停止收卷並儲存</button><button id="examPins" class="small">顯示／隱藏學生名單</button><button id="examBackup" class="small">下載收卷備份</button><button id="examExit" class="small">離開測驗</button></div><table id="examRosterTable" style="width:100%;text-align:left"><thead><tr><th>座號</th><th>姓名</th><th>狀態</th><th>百分制</th><th>操作</th></tr></thead><tbody id="examRoster"></tbody></table></section><section id="finished" class="chalkboard hidden"><h1>🎉 挑戰完成！</h1><div id="ranking"></div><p id="saveStatus" aria-live="polite"></p><button id="again" class="start">🔄 回到模式選擇</button></section>
+</main>
+<script src="./supabase-config.js?v=20261121"></script><script src="./questions.js?v=20261119-u3-205"></script><script src="./math-questions.js?v=20261120"></script>
+<script src="./king.js?v=20261201-fit4"></script><script type="module" src="./king-tablet.js?v=20261209-perf"></script><script type="module" src="./king-exam.js?v=20261209-perf"></script><script src="./unit3-cloud.js?v=20261128-supplement"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>document.getElementById("tabletManage").onclick=()=>document.getElementById("tabletManageDialog").showModal();document.getElementById("tabletManageClose").onclick=()=>document.getElementById("tabletManageDialog").close();</script></body></html>
