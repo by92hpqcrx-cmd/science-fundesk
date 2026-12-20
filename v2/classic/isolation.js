@@ -14,11 +14,11 @@
     const headers=new Headers(init.headers);headers.set('Content-Type','application/json');
     return nativeFetch(API+'/rest/v1/rpc/fd2_classic_rows',{...init,method:'POST',headers,body:JSON.stringify({p_class_code:filter?filter.slice(3):null})});
    }
-   const allowed=/^\/auth\/v1\/(token|logout|recover|user)$/.test(u.pathname)||/^\/rest\/v1\/rpc\/(fd2_classic_(rows|save|features)|fundesk_teacher_quicklinks_(get|save))$/.test(u.pathname);
+   const allowed=/^\/auth\/v1\/(token|logout|recover|user)$/.test(u.pathname)||/^\/rest\/v1\/rpc\/(fd2_classic_(rows|save|features)|fundesk_teacher_quicklinks_(get|save)|fd2c_contact_teacher_(get|save)|fd2c_material_(state|save)|fd2_adaptive_(list|results|create|close)|fundesk_teaching_images_(allowed|reserve|cancel))$/.test(u.pathname)||u.pathname==='/rest/v1/fundesk_teaching_images'||/^\/storage\/v1\/object\/(?:sign\/)?fundesk-teaching-images(?:\/|$)/.test(u.pathname);
    if(!allowed)return Promise.reject(Error('此功能正在移植至獨立 V2，尚未啟用'));
    return nativeFetch(input,{...init,redirect:'error'});
  };
- const ok=u=>{if(!u)return true;try{const a=new URL(u,location.href);return a.origin!==location.origin||a.pathname.startsWith(ROOT)||a.pathname==='/science-fundesk/v2/'||a.pathname==='/science-fundesk/v2/index.html'||a.pathname==='/science-fundesk/v2/adaptive.html'}catch{return false}};
+ const ok=u=>{if(!u)return true;try{const a=new URL(u,location.href);if(a.protocol==='about:'&&a.href==='about:blank')return true;if(a.protocol==='blob:')return a.origin===location.origin;if(!['http:','https:'].includes(a.protocol)||a.username||a.password)return false;return a.origin!==location.origin||a.pathname.startsWith(ROOT)||a.pathname==='/science-fundesk/v2/'||a.pathname==='/science-fundesk/v2/index.html'||a.pathname==='/science-fundesk/v2/dashboard.html'||a.pathname==='/science-fundesk/v2/adaptive.html'||a.pathname==='/science-fundesk/v2/student.html'}catch{return false}};
  const nativeOpen=window.open.bind(window);
  window.open=(u,...args)=>{if(!ok(u)){alert('此舊版子系統尚未完成獨立 V2 移植。');return null;}return nativeOpen(u,...args)};
  document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&& !ok(a.href)){e.preventDefault();e.stopImmediatePropagation();alert('此舊版子系統尚未完成獨立 V2 移植。')}},true);

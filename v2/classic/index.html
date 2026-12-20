@@ -408,7 +408,7 @@ body.roomFullscreen .movingRoomPanel{gap:0}
  #breakRpsGame:fullscreen .rpsPlayers{gap:10px}
  #breakRpsGame:fullscreen .rpsPlayer{padding:6px}
 }
-</style>
+ .fd2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}.fd2-grid label{display:flex;flex-direction:column;gap:5px}#fd2AdaptiveLink{width:100%;margin:4px 0!important}dialog .fd2-grid input,dialog .fd2-grid select{width:100%;box-sizing:border-box}</style>
 <style id="cloudAddonCSS">
 body.cloud-locked .shell,body.cloud-locked #siteError{display:none!important}
 .cloudGate{position:fixed;inset:0;z-index:10050;background:linear-gradient(125deg,#172744,#2e5a90);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
@@ -1825,7 +1825,7 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
 #fdClassPetFrame{display:block;width:100%;flex:1;min-height:0;border:0}
 </style>
 </head><body class="cloud-locked">
-<div id="cloudGate" class="cloudGate"><div class="cloudGateCard"><span class="fundeskSticker" data-scene="friends" aria-hidden="true"></span><h1>🔐 國小科任 FunDesk</h1><p>教師專屬 V2 工作副本・舊版介面相容測試</p><div id="cloudGateBody"><p>正在載入登入設定……</p></div></div></div>
+<div id="cloudGate" class="cloudGate"><div class="cloudGateCard"><span class="fundeskSticker" data-scene="friends" aria-hidden="true"></span><h1>🔐 國小科任 FunDesk</h1><p>教師專屬 V2 工作副本・原版教師介面</p><div id="cloudGateBody"><p>正在載入登入設定……</p></div></div></div>
 <aside id="replyNotice" hidden aria-labelledby="replyNoticeTitle">
  <div role="status" aria-live="polite"><h2 id="replyNoticeTitle">💬 收到導師回應</h2>
  <p id="replyNoticeMeta"></p><div id="replyNoticeMessage" tabindex="0"></div></div>
@@ -1849,7 +1849,7 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
  <div class="sidebarDateActions" aria-label="紀錄日期及資料備份"><div class="dashboardDateActions"><label for="sessionDate">紀錄日期 <input type="date" id="sessionDate"></label><button id="backupTop" type="button" class="btn outline">↓ 備份</button></div></div>
  <button type="button" id="cloudLogout" class="sidebarCloudLogout">🚪 登出雲端</button>
  <div class="mini">115學年度 · 第一學期<br>課程：神祕的天空／燃燒與生鏽</div>
- <div style="padding:10px 13px;color:#e4f3ed"><b>FunDesk V2 專屬</b><br><a href="../" style="color:inherit">V2 工作台／教學工具</a><br><a href="../adaptive.html" style="color:inherit">AI 適性速測</a><br><a href="../?view=services" style="color:inherit">V2 聯絡簿及教材</a></div><nav id="nav"><button data-view="seats" class="active">▦　首頁</button><button data-view="labDuty">▤　實驗工作分配</button><button data-view="tasks">☑　習作實驗考試 </button><button data-view="schedule">▣　我的教學進度</button><button data-view="contact">📒　班級聯絡簿</button><button data-view="points">★　課堂表現</button><button data-view="assessment">📊　數位評量</button><button data-view="quiz">🎯　抽籤問答</button><button data-view="students">♙　班級管理平台</button><button data-view="classroom">🏫　動態教室</button><button data-view="tools">◴　課堂小工具</button><button data-view="tabletRules">📱　平板使用守則</button><button data-view="classes">🏫　班級設定</button><button data-view="settings">⚙　資料管理</button><button data-view="access" hidden>🔐　帳戶與權限管理</button></nav>
+ <div style="padding:10px 13px;color:#e4f3ed"><b>FunDesk V2 專屬</b><br><a href="../dashboard.html" style="color:inherit">V2 工作台／教學工具</a><br><button type="button" id="fd2AdaptiveLink" class="btn small" style="margin:6px 0">AI 適性速測</button><br><a href="../dashboard.html?view=services" style="color:inherit">V2 聯絡簿及教材</a></div><nav id="nav"><button data-view="seats" class="active">▦　首頁</button><button data-view="labDuty">▤　實驗工作分配</button><button data-view="tasks">☑　習作實驗考試 </button><button data-view="schedule">▣　我的教學進度</button><button data-view="contact">📒　班級聯絡簿</button><button data-view="points">★　課堂表現</button><button data-view="assessment">📊　數位評量</button><button data-view="quiz">🎯　抽籤問答</button><button data-view="students">♙　班級管理平台</button><button data-view="classroom">🏫　動態教室</button><button data-view="tools">◴　課堂小工具</button><button data-view="tabletRules">📱　平板使用守則</button><button data-view="classes">🏫　班級設定</button><button data-view="settings">⚙　資料管理</button><button data-view="access" hidden>🔐　帳戶與權限管理</button></nav>
  <div class="sidebarFoot">教師登入後存取雲端學生紀錄<br><strong>使用公用電腦後請登出</strong><br></div>
  
  </div>
@@ -1866,5 +1866,5 @@ body.roomFullscreen .shell>.main.compactDashboardMain>#homeFixedQuicklinks{displ
   <header><strong id="fdClassPetTitle">班寵小屋</strong><button type="button" class="btn outline" autofocus>關閉</button></header>
   <iframe id="fdClassPetFrame" title="FunDesk 班寵小屋"></iframe>
 </dialog>
-<script src="./fd-modules/core.js?v=20261220-classic1"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
+<script src="./fd-modules/core.js?v=20261220-classic2"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./tablet-ppt-links.js?v=20261118-native4"></script><script src="./fd-modules/teacher-preview.js?v=20261130-1"></script><script src="./fd-modules/unified-headings.js?v=20261130-1"></script>
 </body></html>

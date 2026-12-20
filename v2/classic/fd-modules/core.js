@@ -2,7 +2,7 @@
 const KEY='science_fundesk_v1';
 // 連結不包含學生資料，預設網址可由老師在主頁修改。
 const LINK_KEY='science_fundesk_links_v1';
-const LINK_DEFAULTS={personal:'https://by92hpqcrx-cmd.github.io/nature-science-game/king.html',sky:'https://by92hpqcrx-cmd.github.io/sky-adventure/arena.html',socialAdventure:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/home-adventure/index.html',quizace:'https://quizace.knsh.com.tw/teacher/quizList',learnmode:'https://www.learnmode.net/home/',kangxuan:'https://digitalmaster.knsh.com.tw/v3/pages/e/index.html#year=1151&field=na&grade=all&item=ebook&bookcase=mybookcase',kahoot:'https://kahoot.com/',monopoly:'https://by92hpqcrx-cmd.github.io/dachen-monopoly/campus-challenge.html',petMemory:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/memory-game/index.html',zodiac:'https://zodiac-story-atlas.corkylapwing2.chatgpt.site/',starLegends:'https://star-legends-atlas.corkylapwing2.chatgpt.site/',planetPpt:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/teaching-slides/planet-web/index.html',teachingImages:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/teaching-images.html'};
+const LINK_DEFAULTS={personal:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/nature-science-game/king.html',sky:'https://by92hpqcrx-cmd.github.io/sky-adventure/arena.html',socialAdventure:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/home-adventure/index.html',quizace:'https://quizace.knsh.com.tw/teacher/quizList',learnmode:'https://www.learnmode.net/home/',kangxuan:'https://digitalmaster.knsh.com.tw/v3/pages/e/index.html#year=1151&field=na&grade=all&item=ebook&bookcase=mybookcase',kahoot:'https://kahoot.com/',monopoly:'https://by92hpqcrx-cmd.github.io/dachen-monopoly/campus-challenge.html',petMemory:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/memory-game/index.html',zodiac:'https://zodiac-story-atlas.corkylapwing2.chatgpt.site/',starLegends:'https://star-legends-atlas.corkylapwing2.chatgpt.site/',planetPpt:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/teaching-slides/planet-web/index.html',teachingImages:'https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/teaching-images.html'};
 let quickLinks={...LINK_DEFAULTS};
 const LINK_REVISION='4';
 try{
@@ -373,8 +373,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-guess-wher
 
 function openFunDeskKing(event){
  let url;try{url=new URL(event.currentTarget.getAttribute('href'),location.href)}catch{return}
- return; // V2 external science game must not receive the class roster
- if(url.origin!==location.origin||url.pathname!=='/nature-science-game/king.html')return;
+ url=new URL('./nature-science-game/king.html',location.href);
+ if(url.origin!==location.origin||url.pathname!=='/science-fundesk/v2/classic/nature-science-game/king.html')return;
  event.preventDefault();
  if(!cloudReady||!cloudSession||cloudBlocked){alert('請先登入 FunDesk，確認雲端同步正常。');return}
  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
@@ -391,11 +391,13 @@ function openFunDeskKing(event){
  const allowed=new Map(roster.flatMap(group=>group.students.map(s=>[group.code+':'+s.id,s])));
  const send=(ok,error='')=>{if(!child.closed)child.postMessage({kind:'fundesk-king-save-result',token,ok,error},location.origin)};
  const kingOwner=String(cloudSession?.user?.id||'');let processing=false;
+ window.addEventListener('pagehide',()=>{if(!child.closed)child.close()},{once:true});const v2KingCheck=setInterval(()=>{if(child.closed||!cloudReady||cloudBlocked||kingOwner!==String(cloudSession?.user?.id||'')){clearInterval(v2KingCheck);if(!child.closed)child.close()}},2000);
  const listener=e=>{
-  if(e.origin!==location.origin||e.source!==child||e.data?.token!==token)return;
+  if(e.origin!==location.origin||e.source!==child||e.data?.token!==token||!cloudReady||cloudBlocked||kingOwner!==String(cloudSession?.user?.id||''))return;
   if(e.data.kind==='fundesk-king-ready'){
    child.postMessage({kind:'fundesk-king-roster',token,classes:roster},location.origin);return;
   }
+  if(['fundesk-king-exam-state','fundesk-king-exam-create','fundesk-king-live','fundesk-king-closed'].includes(e.data.kind))return; // student modes require individual authorization
   if(e.data.kind==='fundesk-king-exam-state'){const d=e.data,x=kingExamLive.get(String(d.gameId));if(!x||x.child!==child||x.owner!==String(cloudSession?.user?.id||''))return;if(!['lobby','running'].includes(d.phase)){kingLiveRemove(x.id);return}x.phase=d.phase;if(x.code===cl)render();return}
   if(e.data.kind==='fundesk-king-exam-create'){const d=e.data,id=String(d.gameId||''),code=String(d.code||''),group=db.classes[code],r=roster.find(x=>x.code===code);const reply=(ok,error='')=>child.postMessage({kind:'fundesk-king-exam-created',token,gameId:id,ok,error},location.origin);if(!cloudReady||cloudBlocked||kingOwner!==String(cloudSession?.user?.id||'')||!accessCan('assessment')||!r||!group||!/^[a-zA-Z0-9_-]{8,100}$/.test(id)||!Number.isInteger(d.questionCount)||d.questionCount<1||d.questionCount>300)return reply(false,'評量資料或權限不符');(async()=>{group.kingAssessments||=[];if(!group.kingAssessments.some(x=>x.id===id)){group.kingAssessments.push({id,title:String(d.title||'科學王個人測驗').slice(0,100),date:today(),subject:d.subject==='math'?'math':'science',questionCount:d.questionCount,roster:r.students.map(st=>({id:st.id,no:st.no,name:st.name})),status:'created'});await cloudQueueSave()}if(cloudBlocked||!cloudReady)throw Error('雲端未確認');const room=String(d.room||'');if(/^[a-f0-9]{32}$/.test(room)){const u=new URL('/nature-science-game/king-exam-student.html',location.origin);u.searchParams.set('room',room);u.searchParams.set('v','20261209-perf');kingExamLive.set(id,{id,code,owner:kingOwner,child,url:u.href,title:String(d.title||'個人測驗'),phase:'lobby'});const timer=setInterval(()=>{if(child.closed||!kingExamLive.has(id)||kingOwner!==String(cloudSession?.user?.id||'')){clearInterval(timer);kingLiveRemove(id)}},2000)}render();reply(true)})().catch(err=>reply(false,String(err.message||err)));return}
   if(e.data.kind==='fundesk-king-live'){
@@ -416,7 +418,7 @@ function openFunDeskKing(event){
   (async()=>{
    const d=e.data,id=String(d.gameId||''),mode=String(d.mode||''),subject=String(d.subject||''),count=Number(d.questionCount),players=d.players;
    if(!cloudReady||!cloudSession||cloudBlocked||kingOwner!==String(cloudSession.user?.id||''))throw Error('FunDesk 雲端未連線或教師已變更');
-   if(!/^[a-zA-Z0-9_-]{8,100}$/.test(id)||!['score','competition','tablet','exam'].includes(mode)||
+   if(!/^[a-zA-Z0-9_-]{8,100}$/.test(id)||!['score','competition'].includes(mode)||
     !['science','math'].includes(subject)||!Number.isInteger(count)||count<1||count>300||
     !Array.isArray(players)||players.length<(mode==='competition'?2:1)||players.length>(mode==='competition'?4:['tablet','exam'].includes(mode)?40:1))
     throw Error('遊戲資料格式不正確');
@@ -623,7 +625,7 @@ function fdProfile(){return db.teacherProfile||{}}
 function fdSubject(){return String(fdProfile().subject||'自然').trim()||'自然'}
 function fdHomeroom(code){return String(db.classes[code]?.homeroomTeacher||'')}
 function fdProfileMarkup(){return `<section class="panel"><div class="panelHead"><h2>科任教師與各班導師設定</h2></div><div class="formgrid"><label>科任老師姓名<input id="fdTeacherName" maxlength="38" value="${esc(fdProfile().name||'')}"></label><label>任教科目<input id="fdSubjectName" maxlength="20" list="fdSubjects" value="${esc(fdSubject())}"><datalist id="fdSubjects">${['自然','社會','英語','數學','國語','資訊','音樂','視覺藝術','體育','健康','綜合','生活','本土語'].map(x=>'<option value="'+x+'">').join('')}</datalist></label></div><div class="formgrid">${activeCodes().map(c=>`<label>${esc(classDisplay(c))} 導師姓名<input data-fd-homeroom="${esc(c)}" maxlength="38" value="${esc(fdHomeroom(c))}"></label>`).join('')}</div><div class="actions"><button class="btn" id="fdProfileSave">儲存教師設定</button><span id="fdProfileStatus" role="status"></span></div><p class="hint">姓名及科目將在下次發布聯絡簿時顯示於閱讀端。姓名可由持有聯絡簿連結者閱讀。</p></section>`}
-async function fdSaveProfile(){const button=$('fdProfileSave');button.disabled=true;try{db.teacherProfile={name:$('fdTeacherName').value.trim(),subject:$('fdSubjectName').value.trim()||'自然'};for(const el of document.querySelectorAll('[data-fd-homeroom]')){if(db.classes[el.dataset.fdHomeroom])db.classes[el.dataset.fdHomeroom].homeroomTeacher=el.value.trim()}await cloudQueueSave();if(cloudBlocked)throw Error('雲端尚未同步');let failures=0;for(const code of activeCodes()){try{await cloudFetch('/rest/v1/rpc/fundesk_contact_set_names',{method:'POST',body:JSON.stringify({p_class_code:code,p_subject_name:fdTeacherLabel(fdProfile().name,''),p_homeroom_name:fdTeacherLabel(fdHomeroom(code),'')})})}catch(e){failures++}}updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('fdProfileStatus').textContent=failures?'教師設定已同步；部分班級留言名稱尚未同步，請到聯絡簿設定。':'教師設定及留言名稱已同步。'}catch(e){$('fdProfileStatus').textContent=String(e.message||e)}finally{button.disabled=false}}
+async function fdSaveProfile(){const button=$('fdProfileSave');button.disabled=true;try{db.teacherProfile={name:$('fdTeacherName').value.trim(),subject:$('fdSubjectName').value.trim()||'自然'};for(const el of document.querySelectorAll('[data-fd-homeroom]')){if(db.classes[el.dataset.fdHomeroom])db.classes[el.dataset.fdHomeroom].homeroomTeacher=el.value.trim()}await cloudQueueSave();if(cloudBlocked)throw Error('雲端尚未同步');let failures=0;updateClassMascot();$('pageTitle').textContent=titles[view]+'｜'+fdSubject()+'科任';$('fdProfileStatus').textContent=failures?'教師設定已同步；部分班級留言名稱尚未同步，請到聯絡簿設定。':'教師設定已同步至 V2。'}catch(e){$('fdProfileStatus').textContent=String(e.message||e)}finally{button.disabled=false}}
 function updateClassMascot(){
  const info=currentClassMascot(),label=classDisplay(cl);
  const card=$('classMascotBanner'),img=$('classMascotImage'),classNameEl=$('currentClassName');
@@ -3142,13 +3144,14 @@ function contactDailyPoints(date,code=cl){
 // After explicit publication by a teacher, keep the shared view up to date.
 // Never create a new public entry or expose a date that the teacher has not opted in to share.
 let contactPointsSyncQueue=Promise.resolve();
-function contactQueuePointsSync(code,date,fillMissingSeats=false){
+function contactQueuePointsSync(code,date,fillMissingSeats=false){return; // no automatic writes to contact history in the teacher-only edition
+
  if(!cloudReady||cloudBlocked||!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return;
  contactPointsSyncQueue=contactPointsSyncQueue.then(async()=>{
   try{
    await cloudQueue;
    if(!cloudReady||cloudBlocked||!cloudSession)return;
-   const data=await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
+   const data=await cloudFetch('/rest/v1/rpc/fd2c_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
    const entries=Array.isArray(data?.entries)?data.entries:[];
    // 必須先有教師發布的積點標記；絕不自動建立公開的日期。
    const entry=entries.filter(e=>e.entry_date<=date&&contactSplitPoints(e.reminders).published)
@@ -3168,7 +3171,7 @@ function contactQueuePointsSync(code,date,fillMissingSeats=false){
    const reminders=parsed.reminders+(parsed.reminders?'\n':'')+CONTACT_POINT_START+'\n'+JSON.stringify(points)+'\n'+CONTACT_POINT_END;
    const packed=contactPackClassName(reminders,code,entry.entry_date);
    if(packed===String(entry.reminders||''))return;
-   await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_save',{method:'POST',body:JSON.stringify({
+   await cloudFetch('/rest/v1/rpc/fd2c_contact_teacher_save',{method:'POST',body:JSON.stringify({
     p_class_code:code,p_entry_date:entry.entry_date,p_lesson:entry.lesson||'',p_homework:entry.homework||'',p_reminders:packed
    })});
   }catch(err){
@@ -3196,10 +3199,10 @@ function renderContact(){
  <label for="contactMessage" id="fdContactMessageLabel">${esc(fdTeacherLabel(fdProfile().name,"科任老師"))}留言</label><div class="fdDailyQuote"><strong>🌷 今日給老師的祝福</strong><span data-fd-daily-quote></span></div><textarea id="contactMessage" maxlength="1000" rows="1" placeholder="輸入給導師的留言"></textarea>
  <div class="actions"><button type="button" class="btn" id="contactMessageSend">送出留言</button></div>
  <p id="contactMessageStatus" role="status"></p></div></div></div>
- <div class="actions"><button type="button" class="btn" id="contactSave">💾 發布／儲存聯絡簿</button><button type="button" class="btn outline" id="contactReload">↻ 重新讀取雲端</button></div>
+ <div class="actions"><button type="button" class="btn" id="contactSave">💾 儲存聯絡簿</button><button type="button" class="btn outline" id="contactReload">↻ 重新讀取雲端</button></div>
  <p class="contactStatus" id="contactStatus" role="status">載入中…</p></section>
- <aside><section class="panel contactShare"><h2>🔗 ${esc(classDisplay(code))}專屬閱讀網址</h2><p class="contactMuted">每班都有不同連結。免登入即可閱讀該班的聯絡簿與留言。</p>
- <input type="text" readonly id="contactLink" aria-label="班級聯絡簿網址" value="讀取中…"><div class="actions"><button type="button" class="btn outline" id="contactCopy" disabled>複製網址</button><button type="button" class="btn outline" id="contactOpen" disabled>學生畫面 ↗</button><button type="button" class="btn" id="contactEnableRoom" disabled>🏫 啟用學生端動態教室</button></div><p id="contactRoomStatus" class="contactMuted" role="status">啟用後，學生持有本班聯絡簿連結即可免登入使用動態教室。</p><p class="contactMuted">持有本班聯絡簿網址的人都可查看留言並以導師身分留言，請避免在留言中填寫個資。</p></section>
+ <aside><section class="panel contactShare"><h2>🔗 ${esc(classDisplay(code))}專屬閱讀網址</h2><p class="contactMuted">目前只允許 V2 教師登入閱讀及編輯。</p>
+ <input type="text" readonly id="contactLink" aria-label="班級聯絡簿網址" value="讀取中…"><div class="actions"><button type="button" class="btn outline" id="contactCopy" disabled>複製網址</button><button type="button" class="btn outline" id="contactOpen" disabled>學生畫面 ↗</button><button type="button" class="btn" id="contactEnableRoom" disabled>🏫 啟用學生端動態教室</button></div><p id="contactRoomStatus" class="contactMuted" role="status">待學生個別授權完成後，才開放學生端。</p><p class="contactMuted">目前不建立免登入分享連結。</p></section>
  <section class="panel contactHistory"><h2>📅 已發布日期</h2><div id="contactList">讀取中…</div></section>
 </aside></div>`;
 }
@@ -3231,7 +3234,7 @@ function contactSelect(date,force=false){
  contactChosenDate=contactSafeDate(date);const entry=(contactCache[cl]?.entries||[]).find(e=>e.entry_date===contactChosenDate)||{};
  $('contactDate').value=contactChosenDate;
  contactUpdatePlaceHeader();
- $('contactReplies').textContent='正在讀取 '+contactChosenDate+' 的回應…';
+ $('contactReplies').textContent='學生／導師留言暫不開放';
  const parsed=contactSplitPoints(entry.reminders);
  fdContactLoadFields(entry);
  $('contactReminder').value=parsed.reminders;fdContactGrow($('contactReminder'));
@@ -3240,26 +3243,18 @@ function contactSelect(date,force=false){
 }
 function contactFill(data,code){
  if(cl!==code||view!=='contact')return;
- contactCache[code]={entries:Array.isArray(data?.entries)?data.entries:[],token:String(data?.token||'')};
+ contactCache[code]={entries:Array.isArray(data?.entries)?data.entries:[],token:String(data?.token||''),revision:Number(data?.revision)};
  const url=contactCache[code].token?contactViewerUrl(contactCache[code].token):'';
- $('contactLink').value=url||'尚未建立專屬連結';$('contactCopy').disabled=!url;$('contactOpen').disabled=!url;const roomButton=$('contactEnableRoom');if(roomButton)roomButton.disabled=!url;
+ $('contactLink').value=url||'教師專屬資料・學生端未開放';$('contactCopy').disabled=!url;$('contactOpen').disabled=!url;const roomButton=$('contactEnableRoom');if(roomButton)roomButton.disabled=true;
  const roomHost=$('fdContactRoomLink');if(roomHost&&url){const a=document.createElement('a');a.className='btn small outline';a.textContent='🏫 動態教室';const u=new URL('student-classroom.html',location.href);u.searchParams.set('t',contactCache[code].token);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';roomHost.replaceChildren(a)}const entries=contactCache[code].entries;
- for(const entry of entries){
-  const {points}=contactSplitPoints(entry.reminders);
-  const parsed=contactSplitPoints(entry.reminders);
-  const current=contactDailyPoints(entry.entry_date,code).map(p=>({...p,date:entry.entry_date}));
-  const publishedDay=points.filter(p=>String(p.date||entry.entry_date)===entry.entry_date);
-  if(parsed.published&&JSON.stringify(publishedDay)!==JSON.stringify(current)){
-   contactQueuePointsSync(code,entry.entry_date,true);
-  }
- }
+ // V2 teacher-only: loading a historical entry never auto-writes to the overlay.
  $('contactList').innerHTML=entries.length?entries.map(e=>`<button type="button" data-contact-date="${esc(e.entry_date)}">📒 ${esc(e.entry_date)}　<small>${esc((e.lesson||e.homework||e.reminders||'').slice(0,26))}</small></button>`).join(''):'<p class="contactMuted">尚未發布任何聯絡簿。</p>';
  document.querySelectorAll('[data-contact-date]').forEach(b=>b.onclick=()=>contactSelect(b.dataset.contactDate));
  contactSelect(contactChosenDate||today(),true);
 }
 async function contactLoad(code=cl){if(!cloudReady||!cloudSession){contactStatus('請先登入教師雲端',true);return}
  const requestId=++contactRequestId;contactLoadingFor=code;contactStatus('正在讀取 '+classDisplay(code)+' 雲端聯絡簿…');
- try{const data=await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
+ try{const data=await cloudFetch('/rest/v1/rpc/fd2c_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
   if(requestId!==contactRequestId)return;contactFill(data,code);return true}catch(e){if(requestId===contactRequestId&&cl===code&&view==='contact')contactStatus('讀取失敗：'+cloudErr(e)+'。請先在 Supabase SQL Editor 執行隨附的 contact_setup.sql',true)}finally{if(requestId===contactRequestId)contactLoadingFor=''}
 }
 async function contactSave(){if(contactBusy)return;if(!cloudReady){contactStatus('請登入教師雲端',true);return}
@@ -3271,14 +3266,14 @@ async function contactSave(){if(contactBusy)return;if(!cloudReady){contactStatus
   ...contactDailyPoints(date,code).map(p=>({...p,date}))
  ];
  const alreadyPublished=previously.published;
- const shouldPublishPoints=alreadyPublished||(points.length>0&&confirm('要一併發布當日加扣點紀錄（座號、姓名和原因）嗎？持有聯絡簿網址的人可讀取。選擇取消仍會發布已填寫的聯絡簿內容。'));
+ const shouldPublishPoints=alreadyPublished||(points.length>0&&confirm('要一併發布當日加扣點紀錄（座號、姓名和原因）嗎？紀錄只供你登入 V2 後查看。選擇取消仍會儲存聯絡簿。'));
  if(shouldPublishPoints){
   fields.reminders+= '\n'+CONTACT_POINT_START+'\n'+JSON.stringify(points)+'\n'+CONTACT_POINT_END;
  }
  if(![fields.lesson,fields.homework,fields.reminders].some(x=>x.trim())){contactStatus('請至少填寫一個欄位再發布',true);return}
- contactBusy=true;$('contactSave').disabled=true;contactStatus('正在發布到雲端…');
- try{await cloudFetch('/rest/v1/rpc/fundesk_contact_teacher_save',{method:'POST',body:JSON.stringify({p_class_code:code,p_entry_date:date,p_lesson:fields.lesson,p_homework:fields.homework,p_reminders:contactPackClassName(fields.reminders,code,date)})});
-  if(view==='contact'&&cl===code){const refreshed=await contactLoad(code);if(view==='contact'&&cl===code&&refreshed)contactStatus('✅ '+classDisplay(code)+' 已發布到雲端，學生網頁約 20 秒內自動更新。')}}catch(e){contactStatus('❌ 儲存失敗：'+cloudErr(e),true)}finally{contactBusy=false;if($('contactSave'))$('contactSave').disabled=false}
+ contactBusy=true;$('contactSave').disabled=true;contactStatus('正在儲存到 V2…');
+ try{await cloudFetch('/rest/v1/rpc/fd2c_contact_teacher_save',{method:'POST',body:JSON.stringify({p_class_code:code,p_entry_date:date,p_lesson:fields.lesson,p_homework:fields.homework,p_reminders:contactPackClassName(fields.reminders,code,date),p_expected_revision:contactCache[code]?.revision})});
+  if(view==='contact'&&cl===code){const refreshed=await contactLoad(code);if(view==='contact'&&cl===code&&refreshed)contactStatus('✅ '+classDisplay(code)+' 已儲存至 V2 教師工作副本。')}}catch(e){contactStatus('❌ 儲存失敗：'+cloudErr(e),true)}finally{contactBusy=false;if($('contactSave'))$('contactSave').disabled=false}
 }
 let contactReplyRequest=0,contactReplyDeleting=false;
 async function contactDeleteReply(button){
@@ -3378,7 +3373,7 @@ async function saveContactNames(){
 }
 function contactBind(){classMascotSource($('fdContactPet'),currentClassMascot(),classDisplay(cl));$('fdImportProgress').onclick=fdContactImport;document.querySelectorAll('.fdContactCols textarea').forEach(e=>{e.addEventListener('input',()=>fdContactGrow(e));fdContactGrow(e)});
  $('contactNameSave').onclick=saveContactNames;
- $('contactMessageSend').onclick=sendContactMessage;
+ $('contactMessageSend').disabled=true;$('contactMessage').disabled=true;$('contactMessageStatus').textContent='學生及導師端待個別授權後開放';
  $('contactReplies').onclick=e=>{const button=e.target.closest('[data-delete-reply]');if(button)contactDeleteReply(button);};
  contactChosenDate=today();
  $('contactDate').onchange=e=>{const next=e.target.value;if(!contactSelect(next))e.target.value=contactChosenDate};
@@ -3417,7 +3412,7 @@ function fundeskStartActivitySession(){
  fundeskLastActivity=Date.now();
  window.fd2SessionStorage.setItem(FUNDESK_LAST_ACTIVE_KEY,String(fundeskLastActivity));
 }
-async function fundeskEnforceIdleLogout(){
+async function fundeskEnforceIdleLogout(){if(typeof fd2AdaptiveCleanup!=='undefined')fd2AdaptiveCleanup?.();
  if(fundeskIdleClosing||!cloudSession)return;
  fundeskIdleClosing=true;
  // 立即鎖住畫面，避免等待雲端儲存時被繼續操作。
@@ -3693,7 +3688,7 @@ async function cloudBoot(){
  }catch(err){cloudSession=null;window.fd2SessionStorage.removeItem('fundesk_cloud_session');cloudLoginForm(cloudErr(err));return}}
  cloudLoginForm();
 }
-async function cloudLogout(){
+async function cloudLogout(){fd2AdaptiveCleanup?.();
  if(!confirm('確定登出教師雲端？'))return;
  await cloudQueue;
  if(cloudBlocked){alert('雲端儲存尚未完成，請先在資料管理下載備份。');return}
@@ -3767,7 +3762,8 @@ $('replyNoticeClose').onclick=()=>{
  showReplyNotice();
  if(!$('replyNotice').hidden)$('replyNoticeClose').focus();
 };
-async function pollReplyNotices(){
+async function pollReplyNotices(){return; // teacher-only edition: no public reply polling
+
  if(replyNoticeBusy||!cloudReady||!cloudSession||document.hidden||Date.now()<replyNoticeNextCheck)return;
  replyNoticeBusy=true;
  try{
@@ -4116,7 +4112,7 @@ function kingAssessRender(){
  const a=kingAssessCurrent(),rows=a?kingAssessRows(a):[],done=rows.filter(r=>r.grade!==null),pending=rows.filter(r=>r.grade===null),pct=rows.length?Math.round(done.length/rows.length*100):0,avg=done.length?(done.reduce((n,r)=>n+r.grade,0)/done.length).toFixed(1):'—';
  const visible=rows.filter(r=>kingAssessFilter==='all'||(kingAssessFilter==='done'?r.grade!==null:r.grade===null)).sort((x,y)=>kingAssessSort==='score'?((y.grade??-1)-(x.grade??-1)||Number(x.no)-Number(y.no)):Number(x.no)-Number(y.no));
  const stat=(label,value,bg,color)=>'<div style="background:'+bg+';color:'+color+';border-radius:14px;padding:14px 12px;text-align:center;min-width:0"><div style="font-size:15px;font-weight:750">'+label+'</div><div style="font-size:clamp(24px,3vw,38px);font-weight:900;line-height:1.2;margin-top:6px">'+value+'</div></div>';
- return '<section class="panel" style="padding:clamp(12px,2vw,22px)"><div style="background:#e7f3e9;border:1px solid #b6d5bd;border-radius:18px;padding:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h2 style="margin:0;color:#244c3b;font-size:clamp(22px,3vw,30px)">🔬 科學王個人測驗</h2><div style="color:#476754;font-weight:750;margin-top:4px">'+esc(classDisplay(cl))+'｜正式評量</div></div><a id="kingAssessLaunch" class="btn" style="font-size:16px;white-space:normal" href="https://by92hpqcrx-cmd.github.io/nature-science-game/king.html">＋ 建立個人試卷</a></div><div style="display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0"><label style="flex:1;min-width:180px;font-weight:bold">歷次測驗（'+kingAssessList().length+'份）<select id="kingAssessSelect" style="display:block;width:100%;font-size:17px;margin-top:5px">'+(a?'':'<option>尚無試卷</option>')+kingAssessList().map(t=>'<option value="'+esc(t.id)+'" '+(a?.id===t.id?'selected':'')+'>'+esc(t.date+'｜'+t.title)+'</option>').join('')+'</select></label><button class="btn outline" id="kingAssessExport" '+(!a?'disabled':'')+'>↓ 匯出 CSV</button></div>'+(a?'<div style="border:1px solid #c9d9ca;border-radius:14px;padding:14px;margin-bottom:14px"><h3 style="font-size:21px;margin:0 0 6px;color:#244c3b">'+esc(a.title)+'</h3><p style="margin:0 0 12px;color:#526557">'+esc(a.date)+' ｜ '+(a.subject==='math'?'數學':'自然')+' ｜ '+esc(a.questionCount)+' 題 ｜ 百分制</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px">'+stat('應測人數',rows.length,'#e5effa','#294c78')+stat('已有成績',done.length,'#e4f3e3','#286044')+stat('待補測',pending.length,'#fff0da','#995b16')+stat('班級平均',avg,'#efe5f7','#68428a')+'</div><div style="margin-top:13px;display:flex;justify-content:space-between;font-size:15px;font-weight:bold"><span>成績登記進度</span><span>'+pct+'%</span></div><div style="height:10px;background:#e4e9e5;border-radius:9px;overflow:hidden;margin-top:6px"><div style="height:100%;background:#55966e;width:'+pct+'%"></div></div></div><div style="background:#fff7e6;border:1px solid #e9d7b2;border-radius:12px;padding:12px;margin-bottom:14px"><strong style="color:#79501b">待補測／尚未儲存成績（'+pending.length+'人）</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+(pending.length?pending.slice().sort((x,y)=>Number(x.no)-Number(y.no)).map(r=>'<span style="background:white;border:1px solid #e2cda9;padding:5px 9px;border-radius:8px;font-weight:bold;color:#79501b">'+esc(r.no)+'號 '+esc(r.name)+'</span>').join(''):'<span>全班已有成績</span>')+'</div></div><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div class="row" style="flex-wrap:wrap;gap:6px">'+[['all','全部'],['done','已評'],['pending','待補測']].map(([k,l])=>'<button class="btn small '+(kingAssessFilter===k?'':'outline')+'" data-king-assess-filter="'+k+'" aria-pressed="'+(kingAssessFilter===k)+'">'+l+'</button>').join('')+'</div><label>排序 <select id="kingAssessSort"><option value="seat" '+(kingAssessSort==='seat'?'selected':'')+'>座號</option><option value="score" '+(kingAssessSort==='score'?'selected':'')+'>成績由高至低</option></select></label></div><div class="tablewrap assessmentTable"><table style="width:100%"><thead><tr><th>座號</th><th>姓名</th><th>答對／總題</th><th>成績（100）</th><th>狀態</th></tr></thead><tbody>'+visible.map((r,i)=>'<tr style="background:'+(r.grade===null?'#fff8eb':i%2?'#f3f8f4':'#ffffff')+'"><td style="font-size:17px;font-weight:bold">'+esc(r.no)+'</td><td class="assessmentName">'+esc(r.name)+'</td><td>'+(r.result?r.result.correct+'/'+r.result.questionCount:'—')+'</td><td style="font-size:21px;font-weight:900;color:'+(r.grade===null?'#866e4c':'#275b42')+'">'+(r.grade??'—')+'</td><td><span style="display:inline-block;padding:4px 8px;border-radius:8px;background:'+(r.grade===null?'#f9e6c6':'#dcefe0')+';color:'+(r.grade===null?'#79501b':'#286044')+';font-weight:bold">'+(r.grade===null?'待補測':'已評')+'</span></td></tr>').join('')+(!visible.length?'<tr><td colspan="5" style="text-align:center;padding:20px">沒有符合條件的學生</td></tr>':'')+'</tbody></table></div>':'<div style="text-align:center;padding:28px;background:#f5f8f5;border-radius:14px"><h3>尚無個人試卷紀錄</h3><p>點選上方「建立個人試卷」，開始第一份正式評量。</p></div>')+'<p class="hint" style="margin-top:12px">成績於科學王停止收卷並儲存後同步；尚無成績不等於0分。篩選僅影響畫面，CSV仍匯出全班。</p></section>';
+ return '<section class="panel" style="padding:clamp(12px,2vw,22px)"><div style="background:#e7f3e9;border:1px solid #b6d5bd;border-radius:18px;padding:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><h2 style="margin:0;color:#244c3b;font-size:clamp(22px,3vw,30px)">🔬 科學王個人測驗</h2><div style="color:#476754;font-weight:750;margin-top:4px">'+esc(classDisplay(cl))+'｜正式評量</div></div><a id="kingAssessLaunch" class="btn" style="font-size:16px;white-space:normal" href="https://by92hpqcrx-cmd.github.io/science-fundesk/v2/classic/nature-science-game/king.html">＋ 建立個人試卷</a></div><div style="display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0"><label style="flex:1;min-width:180px;font-weight:bold">歷次測驗（'+kingAssessList().length+'份）<select id="kingAssessSelect" style="display:block;width:100%;font-size:17px;margin-top:5px">'+(a?'':'<option>尚無試卷</option>')+kingAssessList().map(t=>'<option value="'+esc(t.id)+'" '+(a?.id===t.id?'selected':'')+'>'+esc(t.date+'｜'+t.title)+'</option>').join('')+'</select></label><button class="btn outline" id="kingAssessExport" '+(!a?'disabled':'')+'>↓ 匯出 CSV</button></div>'+(a?'<div style="border:1px solid #c9d9ca;border-radius:14px;padding:14px;margin-bottom:14px"><h3 style="font-size:21px;margin:0 0 6px;color:#244c3b">'+esc(a.title)+'</h3><p style="margin:0 0 12px;color:#526557">'+esc(a.date)+' ｜ '+(a.subject==='math'?'數學':'自然')+' ｜ '+esc(a.questionCount)+' 題 ｜ 百分制</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px">'+stat('應測人數',rows.length,'#e5effa','#294c78')+stat('已有成績',done.length,'#e4f3e3','#286044')+stat('待補測',pending.length,'#fff0da','#995b16')+stat('班級平均',avg,'#efe5f7','#68428a')+'</div><div style="margin-top:13px;display:flex;justify-content:space-between;font-size:15px;font-weight:bold"><span>成績登記進度</span><span>'+pct+'%</span></div><div style="height:10px;background:#e4e9e5;border-radius:9px;overflow:hidden;margin-top:6px"><div style="height:100%;background:#55966e;width:'+pct+'%"></div></div></div><div style="background:#fff7e6;border:1px solid #e9d7b2;border-radius:12px;padding:12px;margin-bottom:14px"><strong style="color:#79501b">待補測／尚未儲存成績（'+pending.length+'人）</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+(pending.length?pending.slice().sort((x,y)=>Number(x.no)-Number(y.no)).map(r=>'<span style="background:white;border:1px solid #e2cda9;padding:5px 9px;border-radius:8px;font-weight:bold;color:#79501b">'+esc(r.no)+'號 '+esc(r.name)+'</span>').join(''):'<span>全班已有成績</span>')+'</div></div><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div class="row" style="flex-wrap:wrap;gap:6px">'+[['all','全部'],['done','已評'],['pending','待補測']].map(([k,l])=>'<button class="btn small '+(kingAssessFilter===k?'':'outline')+'" data-king-assess-filter="'+k+'" aria-pressed="'+(kingAssessFilter===k)+'">'+l+'</button>').join('')+'</div><label>排序 <select id="kingAssessSort"><option value="seat" '+(kingAssessSort==='seat'?'selected':'')+'>座號</option><option value="score" '+(kingAssessSort==='score'?'selected':'')+'>成績由高至低</option></select></label></div><div class="tablewrap assessmentTable"><table style="width:100%"><thead><tr><th>座號</th><th>姓名</th><th>答對／總題</th><th>成績（100）</th><th>狀態</th></tr></thead><tbody>'+visible.map((r,i)=>'<tr style="background:'+(r.grade===null?'#fff8eb':i%2?'#f3f8f4':'#ffffff')+'"><td style="font-size:17px;font-weight:bold">'+esc(r.no)+'</td><td class="assessmentName">'+esc(r.name)+'</td><td>'+(r.result?r.result.correct+'/'+r.result.questionCount:'—')+'</td><td style="font-size:21px;font-weight:900;color:'+(r.grade===null?'#866e4c':'#275b42')+'">'+(r.grade??'—')+'</td><td><span style="display:inline-block;padding:4px 8px;border-radius:8px;background:'+(r.grade===null?'#f9e6c6':'#dcefe0')+';color:'+(r.grade===null?'#79501b':'#286044')+';font-weight:bold">'+(r.grade===null?'待補測':'已評')+'</span></td></tr>').join('')+(!visible.length?'<tr><td colspan="5" style="text-align:center;padding:20px">沒有符合條件的學生</td></tr>':'')+'</tbody></table></div>':'<div style="text-align:center;padding:28px;background:#f5f8f5;border-radius:14px"><h3>尚無個人試卷紀錄</h3><p>點選上方「建立個人試卷」，開始第一份正式評量。</p></div>')+'<p class="hint" style="margin-top:12px">成績於科學王停止收卷並儲存後同步；尚無成績不等於0分。篩選僅影響畫面，CSV仍匯出全班。</p></section>';
 }
 function kingAssessBind(){document.querySelectorAll('[data-king-assess-filter]').forEach(b=>b.onclick=()=>{kingAssessFilter=b.dataset.kingAssessFilter;render()});const sort=$('kingAssessSort');if(sort)sort.onchange=()=>{kingAssessSort=sort.value;render()};const link=$('kingAssessLaunch'),sel=$('kingAssessSelect'),exp=$('kingAssessExport');if(link)link.onclick=openFunDeskKing;if(sel)sel.onchange=()=>{kingAssessSelected[cl]=sel.value;kingAssessFilter='all';render()};if(exp)exp.onclick=()=>{const a=kingAssessCurrent();if(!a)return;const rows=[['座號','姓名','答對','題數','正式成績100','狀態'],...kingAssessRows(a).map(r=>[r.no,r.name,r.result?.correct??'',r.result?.questionCount??a.questionCount,r.grade??'',r.grade===null?'待補測':'已評'])];download(cl+'_科學王_'+a.date+'.csv','\uFEFF'+rows.map(r=>r.map(v=>csvEscape(typeof v==='string'&&/^[=+@\-]/.test(v)?"'"+v:v)).join(',')).join('\r\n'),'text/csv;charset=utf-8')}}
 function assessmentActivityRows(){const roster=students(),n=roster.length;return [...assessmentList().map(a=>({type:'padlet',id:a.id,title:a.title,date:a.date,count:roster.filter(st=>assessmentRow(a,st).group!==null).length,n})),...writingList().map(a=>({type:'writing',mixed:!!a.mixedQuestions,id:a.id,title:a.title,date:a.date,count:roster.filter(st=>assessmentValue(a.answers?.[String(st.id)]?.score,a.max)!==null).length,n})),...kingAssessList().map(a=>({type:'king',id:a.id,title:a.title,date:a.date,count:kingAssessRows(a).filter(r=>r.grade!==null).length,n:(a.roster||[]).length})),...khList().map(a=>({type:'kahoot',id:a.id,title:a.title,date:a.date,deadline:a.deadline,count:roster.filter(st=>a.rows?.some(r=>r.sid===String(st.id)&&!r.issue&&r.accuracy!=null)).length,n}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
@@ -4174,6 +4170,12 @@ function bindAssessment(){
  on('assessExport',()=>{const safe=v=>typeof v==='string'&&/^[\s]*[=+\-@]/.test(v)?"'"+v:v;const rows=[['班級','活動','日期','座號','姓名','組別','任務出發站','太陽與四季','太陽系探險','四季星空貼文留言','四季星空手寫平均','科學王平均','學習回饋站','小組自動原始分','教師評分10','教師加扣分','小組成績100','狀態'],...students().slice().sort((x,y)=>x.no-y.no).map(s=>{const r=assessmentRow(a,s);return [classDisplay(cl),a.title,a.date,s.no,s.name,r.g?.number??'',...(()=>{const x=r.g?a.groupScores[r.g.number]:null;return x?.autoPadlet?[x.fields[0],x.fields[1],x.fields[2],x.fields[3],x.writing,x.fields[4],x.fields[5]].map(v=>v??''):Array(7).fill('')})(),r.g?a.groupScores[r.g.number]?.raw??'':'',r.g?a.groupScores[r.g.number]?.teacherScore??'':'',r.g?a.groupScores[r.g.number]?.adjust??0:'',r.group??'',r.group===null?'待評':'完成']})];download(cl+'_數位學習評量_'+a.date+'.csv','\uFEFF'+rows.map(r=>r.map(v=>csvEscape(safe(v))).join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 }
 
+// Native V2 adaptive panel: reuses authenticated V2 transport, independent seat tokens.
+let fd2AdaptiveCleanup=null;
+async function fd2OpenAdaptive(){if(!cloudReady||cloudBlocked||cloudSession?.user?.id!=='9dfc8d15-8e96-439a-b1fc-9dc252fd07bb')return alert('請先登入 V2');const d=document.createElement('dialog');d.style.cssText='width:min(94vw,980px);max-height:88vh;overflow:auto;padding:20px;border:1px solid #b7d9cc;border-radius:16px';const close=document.createElement('button');close.textContent='關閉';close.className='btn outline';const root=document.createElement('section');d.append(close,root);document.body.append(d);close.onclick=()=>d.close();let cleanup,closed=false;d.onclose=()=>{closed=true;cleanup?.();d.remove();fd2AdaptiveCleanup=null};fd2AdaptiveCleanup=()=>d.close();d.showModal();root.textContent='載入中…';try{const m=await import(new URL('../adaptive-teacher.mjs?v=20261220classic2',location.href).href);if(closed||!cloudReady)return;const owner=cloudSession.user.id;cleanup=m.mountAdaptiveTeacher(root,(path,body)=>{if(!cloudReady||cloudSession?.user?.id!==owner)throw Error('登入已失效');if(!['list','results','create','close'].map(n=>'/rest/v1/rpc/fd2_adaptive_'+n).includes(path))throw Error('不允許的 API');return cloudFetch(path,{method:'POST',body:JSON.stringify(body)})},new URL('../adaptive.html',location.href).href)}catch(e){root.textContent='適性速測無法載入：'+String(e.message||e)}}
+document.getElementById('fd2AdaptiveLink')?.addEventListener('click',fd2OpenAdaptive);
+
 loadQuestionBank();
 cloudBoot();
 })();
+
