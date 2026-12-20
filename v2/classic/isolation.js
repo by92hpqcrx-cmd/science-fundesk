@@ -14,7 +14,7 @@
     const headers=new Headers(init.headers);headers.set('Content-Type','application/json');
     return nativeFetch(API+'/rest/v1/rpc/fd2_classic_rows',{...init,method:'POST',headers,body:JSON.stringify({p_class_code:filter?filter.slice(3):null})});
    }
-   const allowed=/^\/auth\/v1\/(token|logout|recover|user)$/.test(u.pathname)||/^\/rest\/v1\/rpc\/(fd2_classic_(rows|save|features)|fundesk_teacher_quicklinks_(get|save)|fd2c_contact_teacher_(get|save)|fd2c_material_(state|save)|fd2_adaptive_(list|results|create|close)|fundesk_teaching_images_(allowed|reserve|cancel))$/.test(u.pathname)||u.pathname==='/rest/v1/fundesk_teaching_images'||/^\/storage\/v1\/object\/(?:sign\/)?fundesk-teaching-images(?:\/|$)/.test(u.pathname);
+   const allowed=/^\/auth\/v1\/(token|logout|recover|user)$/.test(u.pathname)||/^\/rest\/v1\/rpc\/(fd2_classic_(rows|save|features)|fundesk_teacher_quicklinks_(get|save)|fd2c_contact_teacher_(get|save)|fd2_contact_owner|fd2c_material_(state|save)|fd2_adaptive_(list|results|create|close)|fundesk_teaching_images_(allowed|reserve|cancel))$/.test(u.pathname)||u.pathname==='/rest/v1/fundesk_teaching_images'||/^\/storage\/v1\/object\/(?:sign\/)?fundesk-teaching-images(?:\/|$)/.test(u.pathname);
    if(!allowed)return Promise.reject(Error('此功能正在移植至獨立 V2，尚未啟用'));
    return nativeFetch(input,{...init,redirect:'error'});
  };

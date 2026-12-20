@@ -3189,7 +3189,7 @@ function renderContact(){
  <label for="contactDate">聯絡簿日期（臺灣時間）</label><input type="date" id="contactDate" value="${contactHtmlDate(date)}">
  <div class="fdContactCols"><div class="fdContactLeft"><div class="fdContactCard fdBlue"><h3>📘 今日課程進度</h3><div class="fdFieldRow fdProgressLine"><label class="fdInlineCheck"><input type="checkbox" id="fdBookCheck"> 課本</label><span>第</span><input id="fdBookPage" maxlength="100" placeholder="頁碼" aria-label="課本頁碼"><span>頁</span><label class="fdInlineNote" for="fdBookNote">備註</label><input id="fdBookNote" maxlength="300" aria-label="課本備註"></div><div class="fdFieldRow fdProgressLine"><label class="fdInlineCheck"><input type="checkbox" id="fdWorkCheck"> 習作</label><span>第</span><input id="fdWorkPage" maxlength="100" placeholder="頁碼" aria-label="習作頁碼"><span>頁</span><label class="fdInlineNote" for="fdWorkNote">備註</label><input id="fdWorkNote" maxlength="300" aria-label="習作備註"></div><details id="fdLegacyLesson"><summary>其他課程內容／舊資料</summary><textarea id="contactLesson" rows="1" maxlength="3000"></textarea></details><button type="button" class="btn small outline" id="fdImportProgress">帶入當日教學進度</button></div></div>
  <div class="fdContactMiddle"><div class="fdContactCard fdGold"><h3>✏️ 考試預告</h3><label><input type="checkbox" id="fdExamCheck"> 有考試預告</label><div class="fdFieldRow fdExamLine"><label class="fdInlineNote" for="fdExamDate">日期：</label><input id="fdExamDate" type="text" inputmode="text" maxlength="12" placeholder="12/4" aria-label="考試日期（月/日）"><span>範圍 第</span><input id="fdExamUnit" maxlength="100" aria-label="考試單元"><span>單元</span><span>模式：</span><label class="fdInlineCheck"><input type="radio" name="fdExamMode" value="紙本" checked> 紙本</label><label class="fdInlineCheck"><input type="radio" name="fdExamMode" value="平板"> 平板</label></div><div class="fdFieldRow fdExamNoteLine"><label class="fdInlineNote" for="fdExamNote">備註</label><textarea id="fdExamNote" rows="1" maxlength="300" aria-label="考試備註"></textarea></div><details id="fdLegacyExam"><summary>其他考試內容／舊資料</summary><textarea id="contactHomework" rows="1" maxlength="3000"></textarea></details></div></div>
- <div class="fdContactRight"><div class="fdContactCard fdGreen"><label for="contactReminder">📢 今日記事</label><textarea id="contactReminder" rows="1" maxlength="3000" placeholder="輸入今日記事"></textarea></div><div class="fdContactCard fdPurple">
+ <div class="fdContactRight"><div class="fdContactCard fdGreen"><label for="contactReminder">📢 今日記事</label><textarea id="contactReminder" rows="1" maxlength="3000" placeholder="輸入今日記事"></textarea></div><div class="fdContactCard fdPurple" hidden style="display:none!important">
  <div id="contactReplyLabel" style="font-weight:700;margin-top:12px">💬 留言區</div>
  <div id="contactReplies" role="region" aria-labelledby="contactReplyLabel" aria-live="polite" style="min-height:3em;padding:10px 12px;margin:6px 0 12px;border:1px solid #84a696;border-radius:8px;overflow-wrap:anywhere">讀取中…</div>
  <details id="contactNameSettings"><summary>編輯留言名稱</summary>
@@ -3202,7 +3202,7 @@ function renderContact(){
  <p id="contactMessageStatus" role="status"></p></div></div></div>
  <div class="actions"><button type="button" class="btn" id="contactSave">💾 儲存聯絡簿</button><button type="button" class="btn outline" id="contactReload">↻ 重新讀取雲端</button></div>
  <p class="contactStatus" id="contactStatus" role="status">載入中…</p></section>
- <aside><section class="panel contactShare"><h2>🔗 ${esc(classDisplay(code))}專屬閱讀網址</h2><p class="contactMuted">目前只允許 V2 教師登入閱讀及編輯。</p>
+ <aside><section class="panel contactShare" id="fd2ContactSharing"><p>載入分享管理…</p></section><section class="panel contactShare" hidden style="display:none!important"><h2>舊版分享欄位（不使用）</h2>
  <input type="text" readonly id="contactLink" aria-label="班級聯絡簿網址" value="讀取中…"><div class="actions"><button type="button" class="btn outline" id="contactCopy" disabled>複製網址</button><button type="button" class="btn outline" id="contactOpen" disabled>學生畫面 ↗</button><button type="button" class="btn" id="contactEnableRoom" disabled>🏫 啟用學生端動態教室</button></div><p id="contactRoomStatus" class="contactMuted" role="status">待學生個別授權完成後，才開放學生端。</p><p class="contactMuted">目前不建立免登入分享連結。</p></section>
  <section class="panel contactHistory"><h2>📅 已發布日期</h2><div id="contactList">讀取中…</div></section>
 </aside></div>`;
@@ -3383,6 +3383,18 @@ function contactBind(){classMascotSource($('fdContactPet'),currentClassMascot(),
  $('contactCopy').onclick=async()=>{const url=$('contactLink').value;try{await navigator.clipboard.writeText(url);contactStatus('✅ 已複製班級專屬網址')}catch{ $('contactLink').select();contactStatus('請按 Ctrl+C 複製網址')}};
  $('contactOpen').onclick=()=>window.open($('contactLink').value,'_blank','noopener,noreferrer');
  $('contactEnableRoom').onclick=async()=>{const token=contactCache[cl]?.token,code=cl,status=$('contactRoomStatus');if(!token)return alert('請先建立本班聯絡簿連結');const button=$('contactEnableRoom');button.disabled=true;status.textContent='正在啟用學生端動態教室…';try{await cloudFetch('/rest/v1/rpc/fundesk_student_room_publish',{method:'POST',body:JSON.stringify({p_token:token,p_class_code:code})});status.textContent='✅ 已啟用！學生從本班聯絡簿即可免登入開啟動態教室。';}catch(e){status.textContent='⚠️ 啟用失敗：'+cloudErr(e)+'。請先於 Supabase SQL Editor 執行 student-classroom-setup.sql';}finally{button.disabled=false}};
+ const shareRoot=$('fd2ContactSharing'),shareClass=cl,shareOwner=cloudSession?.user?.id;
+ if(shareRoot&&cloudReady&&!cloudBlocked&&shareOwner==='9dfc8d15-8e96-439a-b1fc-9dc252fd07bb'){
+  import(new URL('./contact-share-owner.mjs?v=1',location.href).href).then(m=>{
+   if(!shareRoot.isConnected||view!=='contact'||cl!==shareClass||cloudSession?.user?.id!==shareOwner)return;
+   m.mountContactShare(shareRoot,{
+    request:(action,data)=>{if(!shareRoot.isConnected||view!=='contact'||cl!==shareClass||!cloudReady||cloudBlocked||cloudSession?.user?.id!==shareOwner)throw Error('教師登入已失效或已切換班級');return cloudFetch('/rest/v1/rpc/fd2_contact_owner',{method:'POST',body:JSON.stringify({p_class:shareClass,p_action:action,p_data:data})})},
+    getDate:()=>contactSafeDate($('contactDate').value),
+    getDraft:()=>{const x=fdContactState();return {lesson:[x.book?'課本第 '+x.bp+' 頁':'',x.work?'習作第 '+x.wp+' 頁':''].filter(Boolean).join('\n'),exam:x.exam?'日期：'+x.month+'月'+x.day+'日　範圍：第'+x.unit+'單元　模式：'+x.mode:''}},
+    shareBase:new URL('./contact-reader.html',location.href).href
+   })
+  }).catch(()=>{if(shareRoot.isConnected)shareRoot.textContent='聯絡簿分享管理無法載入，請重新整理。'})
+ }
  contactLoad();
 }
 
