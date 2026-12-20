@@ -1,0 +1,174 @@
+*{box-sizing:border-box}
+:root{--ink:#255a53;--green:#17896b;--mint:#e6f8ec;--gold:#ffe29f;--soft:#f9fffc}
+html{min-height:100%;background:#d8f2ed}body{margin:0;color:var(--ink);font-family:system-ui,"Microsoft JhengHei",sans-serif;background:radial-gradient(circle at 80% 0,#fff1b2 0,transparent 28%),linear-gradient(165deg,#c5eff8,#e8f8d9 65%,#fbedd8);min-height:100vh}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible+span,a:focus-visible{outline:4px solid #f7b843;outline-offset:3px}
+.shell{max-width:1720px;min-height:100vh;margin:0 auto;display:flex;flex-direction:column;padding:10px 13px;gap:10px}
+.topbar{min-height:70px;display:flex;align-items:center;gap:18px;background:#ffffffcb;border:2px solid #c6e4d7;border-radius:23px;padding:9px 17px;box-shadow:0 5px 16px #315b5540}
+.home{display:flex;align-items:center;gap:7px;color:#326a60;text-decoration:none;font-size:18px;font-weight:900;flex:none}.home img{width:49px;height:49px;object-fit:contain}
+.heading{flex:1;min-width:0;display:grid;gap:2px}.heading strong{font-size:clamp(23px,2.5vw,36px);line-height:1.1;white-space:nowrap}.heading span{color:#5a8a83;font-size:clamp(12px,1.1vw,16px)}
+.toptools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tool{background:#fffef7;border:2px solid #a9d8c7;border-radius:13px;padding:9px 13px;font-weight:850;color:#35645a;white-space:nowrap}.tool:hover{background:#edfff8}
+.chosenPet{padding:5px 11px;border:2px solid #afd9c1;border-radius:17px;background:#fff9df;color:#385f54;font-size:14px;font-weight:850;align-items:center;gap:6px}.chosenPet:not([hidden]){display:flex}.chosenPet img{width:35px;height:35px;object-fit:contain}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;border:2px solid #c2e4d0;border-radius:20px;padding:9px 16px;background:#ffffffdf}
+.levels{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;align-items:center;gap:7px}.levels legend{float:left;font-size:16px;font-weight:900;margin-right:12px;padding-top:11px}.levels label{cursor:pointer;display:flex}.levels input{position:absolute;opacity:0;width:0;height:0}.levels label span{display:block;padding:9px 13px;border:2px solid #b4dfcd;border-radius:14px;background:#f7fffb;font-weight:850;white-space:nowrap;color:#47695f}.levels input:checked+span{color:#204f43;border-color:#339d76;background:#b5f1d8;box-shadow:0 3px 0 #4dad83}.levels b{font-size:14px}
+.stats{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.7vw,28px)}.stats>div{display:grid;text-align:center;gap:1px}.stats small{font-size:12px;font-weight:850;color:#65827c}.stats strong{font-size:clamp(19px,1.9vw,27px);font-variant-numeric:tabular-nums;color:#246b52;white-space:nowrap}
+.restart{background:linear-gradient(135deg,#ffdc86,#ffb65f);color:#60401b;border:2px solid #edb253;border-radius:13px;padding:10px 17px;font-weight:1000;box-shadow:0 3px 0 #d39345;white-space:nowrap}.restart:active{transform:translateY(2px);box-shadow:none}
+.playarea{flex:1 1 auto;min-height:0;background:linear-gradient(135deg,#f8fffae6,#ebf8fae6);border:3px solid #bfe7d0;border-radius:27px;padding:clamp(9px,1.5vw,18px);display:flex;flex-direction:column;gap:6px;position:relative;box-shadow:0 10px 22px #317a5b24}.decor{height:18px;line-height:1;font-size:18px;text-align:center;opacity:.65}
+.board{--columns:8;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:clamp(4px,.7vw,11px);flex:1 1 auto;min-height:0;width:100%;align-self:center;max-width:1500px}
+.memory-card{display:block;perspective:900px;position:relative;cursor:pointer;min-width:0;min-height:0;border:0;padding:0;background:none;border-radius:13px;touch-action:manipulation}
+.memory-card[disabled]{cursor:default;opacity:1}
+.card-inner{position:absolute;inset:0;border-radius:13px;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.7,.2,1);box-shadow:0 4px 7px #3d695534}
+.memory-card.flipped .card-inner,.memory-card.matched .card-inner{transform:rotateY(180deg)}
+.card-side{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border-radius:13px}
+.card-back{border:clamp(2px,.35vw,5px) solid #e7b875;background:repeating-linear-gradient(135deg,#fff8e5 0 11px,#fceabf 11px 21px);box-shadow:inset 0 0 0 3px white}
+.card-back img{width:min(75%,100px);height:77%;max-height:110px;object-fit:contain;filter:drop-shadow(0 3px 1px #916e4a1a);user-select:none;pointer-events:none}
+.card-back small{font-size:clamp(9px,.7vw,13px);font-weight:1000;letter-spacing:.13em;color:#517368}
+.card-front{transform:rotateY(180deg);border:clamp(2px,.35vw,5px) solid #8ad3b4;background:linear-gradient(150deg,#fff,#dbf8ea)}
+.card-front[data-theme=moon]{background:linear-gradient(150deg,#e3eeff,#e6ddff);border-color:#b1abec}
+.card-front .pet-image{width:80%;height:72%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px #3857442b)}
+.card-front .fallback{font-size:clamp(25px,3.1vw,52px)}
+.card-front .pet-name{width:96%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-weight:1000;font-size:clamp(11px,1.05vw,18px);color:#285849}
+.card-front .pet-variant{position:absolute;top:3px;right:4px;font-size:clamp(9px,.9vw,15px);line-height:1;background:#ffffffe6;border-radius:9px;padding:3px 4px}
+.memory-card.matched .card-front{outline:3px solid #e8c24d;outline-offset:-4px;box-shadow:inset 0 0 12px #ffea9c}
+.memory-card.matched:after{content:"✓";position:absolute;top:1px;left:5px;z-index:4;background:#35a879;color:white;font-size:clamp(12px,1.25vw,22px);font-weight:900;border-radius:50%;width:1.35em;height:1.35em;display:grid;place-items:center}
+.memory-card.nope .card-inner{animation:shake .28s ease-in-out}
+@keyframes shake{20%,70%{transform:rotateY(180deg) translateX(-3px)}45%{transform:rotateY(180deg) translateX(3px)}}
+.footnote{text-align:center;font-size:13px;font-weight:750;color:#64877c}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:100}
+.spark{position:absolute;top:-30px;left:var(--x);width:var(--size);height:var(--size);background:var(--color);border-radius:3px;animation:fall var(--duration) linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(860deg);opacity:0}}
+.winDialog{width:min(540px,calc(100vw - 26px));border:4px solid #a7e3c5;border-radius:28px;background:linear-gradient(155deg,#fff9e4,#e8fff2);padding:26px 24px;color:#2d6452;text-align:center;box-shadow:0 20px 70px #213e3c55}
+.winDialog::backdrop{background:#193c39a6}.winMascot{font-size:45px}.winDialog h2{font-size:clamp(27px,4vw,37px);margin:8px 0}.winDialog p{font-size:21px;line-height:1.7;font-weight:850}.winButtons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-width:860px){.topbar{gap:9px}.heading span{display:none}.toolbar{justify-content:center}.levels legend{width:100%;float:none;text-align:center;padding:0}.board{gap:4px}.card-front .pet-name{font-size:clamp(9px,1.75vw,15px)}.card-front .pet-variant{font-size:11px}}
+@media(max-width:540px){.shell{padding:6px;gap:7px}.topbar{padding:5px 9px}.home span{display:none}.home img{width:37px;height:37px}.heading strong{font-size:20px}.toptools{gap:4px}.toptools .tool{font-size:12px;padding:6px}.toolbar{padding:6px;gap:7px}.levels label span{padding:7px;font-size:12px}.stats small{font-size:10px}.stats strong{font-size:18px}.restart{padding:8px;font-size:13px}.playarea{padding:5px;border-radius:14px}.card-back small{display:none}.card-front .pet-name{font-size:9px}.card-front .pet-variant{font-size:9px;padding:2px}.board{gap:3px}.card-inner,.card-side{border-radius:7px}}
+.shell:fullscreen{width:100vw;height:100dvh;max-width:none;min-height:0;padding:5px 10px;overflow:hidden;background:radial-gradient(circle at 95% 0,#fff8b3,#d4f1e9 53%,#cde4fa)}
+.shell:fullscreen .topbar{min-height:0;padding:3px 12px}
+.shell:fullscreen .topbar .home img{width:37px;height:37px}
+.shell:fullscreen .topbar .heading strong{font-size:clamp(19px,2.1vw,28px)}
+.shell:fullscreen .toolbar{padding:5px 12px}
+.shell:fullscreen .levels label span{padding:6px 9px}
+.shell:fullscreen .playarea{flex:1 1 0;min-height:0;overflow:hidden;padding:clamp(3px,.8vh,12px)}
+.shell:fullscreen .decor{display:none}
+.shell:fullscreen .board{min-height:0;overflow:hidden}
+.shell:fullscreen .footnote{display:none}
+@media(max-height:680px){.shell:fullscreen .heading span,.shell:fullscreen .chosenPet{display:none}.shell:fullscreen .topbar{height:45px}.shell:fullscreen .toolbar{padding:2px 7px}.shell:fullscreen .levels label span{padding:5px 8px}.shell:fullscreen .playarea{padding:4px}.shell:fullscreen .card-back small{display:none}}
+@media(prefers-reduced-motion:reduce){.card-inner{transition:none}.spark,.memory-card.nope .card-inner{animation:none}}
+
+/* 2～6 人競賽：選擇學生、積分看板、當前玩家 */
+.multiplayer{padding:8px 12px;display:grid;gap:7px;border:2px solid #bfdfd0;border-radius:17px;background:#ffffffec}
+.modeRow{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:15px;font-weight:800}
+.modeRow>strong{font-size:17px}.modeRow label{display:flex;gap:5px;align-items:center;white-space:nowrap;cursor:pointer}
+.modeRow input{accent-color:#319f79;width:17px;height:17px}
+#rosterState{margin-left:auto;font-size:12px;color:#577f70}
+.playerSetup[hidden],.scoreboard[hidden],.turnNotice[hidden]{display:none!important}
+.playerSetup{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:8px;border:1px solid #b5dcd1;border-radius:14px;background:#f4fff8}
+.playerIntro{flex:1 1 100%;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}.playerIntro strong{font-size:17px}.playerIntro span{color:#5b8174;font-size:13px}
+.playerSelectors{flex:1 1 600px;display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px}
+.playerSelectors label{font-size:14px;font-weight:900;display:grid;gap:4px}
+.playerSelectors select{width:100%;min-width:0;padding:8px;border:2px solid #a8d5bf;border-radius:10px;background:#fff;color:#255b48;font-size:15px}
+.scoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+.scoreCard{min-width:0;padding:7px 8px;border:3px solid #c9dfd5;border-radius:13px;background:#f8fff9;display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;gap:2px 6px;align-items:center;color:#315c4f}
+.scoreCard.active{border-color:#efaf48;background:#fff3d1;box-shadow:0 0 0 2px #fbe9b6}
+.scoreAvatar{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e4f7ee;font-size:23px;overflow:hidden}
+.scoreAvatar img{width:100%;height:100%;object-fit:contain}
+.scoreCard b{font-size:clamp(12px,1.15vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scoreCard strong{font-size:clamp(16px,1.5vw,22px);color:#257951;font-weight:950;white-space:nowrap}
+.scoreCard small{grid-column:2/4;color:#658477;font-size:12px}
+.turnNotice{text-align:center;padding:4px 8px;border-radius:9px;background:#e9f9ef;color:#176a4e;font-weight:950;font-size:clamp(14px,1.2vw,18px)}
+.winDialog #winResult{white-space:pre-line;text-align:center;font-size:clamp(15px,1.5vw,21px)}
+@media(max-width:800px){.playerSelectors{grid-template-columns:repeat(2,minmax(0,1fr))}.scoreboard{gap:4px}.scoreCard{padding:3px;grid-template-columns:1fr;grid-template-rows:repeat(3,auto);justify-items:center;text-align:center}.scoreAvatar{grid-row:auto}.scoreCard small{grid-column:auto}}
+@media(max-width:470px){.playerSelectors{grid-template-columns:repeat(2,minmax(0,1fr))}.modeRow{font-size:12px}.modeRow>strong{font-size:14px}#rosterState{flex:1 1 100%}.scoreAvatar{display:none}.scoreCard b{font-size:11px}.scoreCard strong{font-size:14px}.scoreCard small{font-size:10px}.multiplayer{padding:5px}.turnNotice{font-size:12px}}
+.shell:fullscreen .multiplayer{flex:0 0 auto;padding:3px 8px;gap:3px}
+.shell:fullscreen .modeRow{font-size:13px;gap:5px 9px}
+.shell:fullscreen .modeRow>strong{font-size:14px}
+.shell:fullscreen .scoreCard{padding:3px 6px;min-height:38px}
+.shell:fullscreen .scoreAvatar{width:27px;height:27px}
+.shell:fullscreen .scoreCard b{font-size:clamp(11px,1vw,15px)}
+.shell:fullscreen .scoreCard strong{font-size:clamp(14px,1.2vw,19px)}
+.shell:fullscreen .scoreCard small{font-size:10px}
+.shell:fullscreen .turnNotice{padding:2px;font-size:13px}
+.shell:fullscreen .playerSetup{padding:3px 6px}
+.shell:fullscreen .playerIntro{display:none}
+.shell:fullscreen .playerSelectors select{padding:3px}
+.shell:fullscreen .playerSetup .restart{padding:5px}
+@media(max-height:730px){.shell:fullscreen .multiplayer .modeRow{display:none}.shell:fullscreen .scoreAvatar{display:none}.shell:fullscreen .scoreCard{grid-template-columns:1fr 1fr;grid-template-rows:auto}.shell:fullscreen .scoreCard small{display:none}.shell:fullscreen .scoreCard b{font-size:12px}.shell:fullscreen .turnNotice{font-size:12px}}
+
+/* 2～6 人競賽的動態學生選擇及積分卡 */
+.playerCountLabel{font-weight:900;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.playerCountLabel select{border:2px solid #a8d5bf;border-radius:10px;background:#fff;padding:7px 10px;color:#255b48;font-weight:900;font-size:15px}
+.playerSelectors{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+@media(max-width:800px){.scoreboard{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+@media(max-width:470px){.scoreboard{grid-template-columns:repeat(2,minmax(0,1fr))}.playerSelectors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 多人賽：配對成功的兩張牌疊上配對者頭像及姓名，直到本局結束 */
+.memory-card.matched .card-front .match-owner{
+ position:absolute;z-index:5;top:5px;right:5px;display:flex;align-items:center;
+ flex-direction:column;gap:2px;max-width:64%;padding:3px 5px;
+ border:2px solid #ffffff;border-radius:11px;background:#fffdf0f5;
+ box-shadow:0 2px 8px #164c4d64;pointer-events:none;
+}
+.match-owner-avatar{position:relative;display:grid;place-items:center;
+ width:clamp(25px,3.2vw,52px);height:clamp(25px,3.2vw,52px);
+ overflow:hidden;border-radius:50%;border:2px solid #5dbb90;background:#d9f4e8}
+.match-owner-avatar img{position:absolute;inset:0;width:100%;height:100%;
+ object-fit:cover;background:#e8f7ed}
+.match-owner-fallback{font-size:clamp(13px,1.5vw,24px);font-weight:1000;color:#175e47}
+.match-owner-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;font-size:clamp(9px,.9vw,14px);font-weight:1000;color:#22574c}
+@media(max-width:540px){
+ .memory-card.matched .card-front .match-owner{top:2px;right:2px;padding:1px 2px;border-width:1px;border-radius:7px}
+ .match-owner-avatar{width:clamp(17px,5vw,28px);height:clamp(17px,5vw,28px);border-width:1px}
+ .match-owner-name{font-size:9px}
+}
+
+/* 記憶翻牌遊戲：班寵、星座、星球主題選單 */
+.categorySelector{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;
+ padding:10px 16px;background:#ffffffeb;border:2px solid #b8ded5;border-radius:18px}
+.categorySelector>strong{font-size:18px;font-weight:1000;margin-right:4px}
+.categorySelector label{display:flex;align-items:center;cursor:pointer}
+.categorySelector label input{position:absolute;opacity:0;width:1px;height:1px}
+.categorySelector label span{font-weight:900;border:2px solid #b9dace;border-radius:12px;padding:9px 14px;background:#f7fffa;color:#356658}
+.categorySelector label input:checked+span{background:#d2f2e5;border-color:#2c9976;box-shadow:0 3px 0 #9bd5b9}
+.categorySelector label input:focus-visible+span{outline:3px solid #edbd4b;outline-offset:3px}
+#categoryHint{font-size:13px;color:#577e73;margin-left:auto;font-weight:750}
+.card-front.category-front{background:#fff;border-color:#b1d3e5}
+.card-front.category-front .memory-theme-image{width:100%;height:100%;object-fit:contain;filter:none}
+.card-front.category-front .pet-name{display:none}
+.card-front.category-front .fallback{font-size:clamp(22px,3vw,45px)}
+@media(max-width:800px){.categorySelector{padding:6px;gap:4px 7px}.categorySelector>strong{width:100%;font-size:15px}.categorySelector label span{padding:6px 9px;font-size:12px}#categoryHint{display:none}}
+.shell:fullscreen .categorySelector{flex:0 0 auto;padding:3px 8px}
+.shell:fullscreen .categorySelector>strong{font-size:14px}
+.shell:fullscreen .categorySelector label span{padding:4px 8px}
+@media(max-height:730px){.shell:fullscreen #categoryHint{display:none}}
+
+/* 直式翻牌卡：3:4；圖案使用整張牌面，不裁掉行星、星座或下方名稱 */
+.board{flex:0 0 auto!important;display:grid!important;align-self:center!important;
+ grid-template-columns:repeat(var(--columns),minmax(0,1fr))!important;
+ grid-template-rows:repeat(var(--rows),minmax(0,1fr))!important;
+ gap:var(--card-gap,7px)!important;max-width:100%!important;margin:auto!important}
+.memory-card{aspect-ratio:3/4!important;height:100%!important;width:100%!important}
+.card-inner,.card-side{border-radius:clamp(5px,.8vw,13px)}
+.card-front.category-front{padding:0!important;overflow:hidden!important}
+.card-front.category-front .memory-theme-image{display:block!important;width:100%!important;
+ height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:contain!important;object-position:center!important;margin:0!important;
+ padding:0!important;filter:none!important}
+.card-front.category-front .pet-name{display:none!important}
+.card-front .pet-image:not(.memory-theme-image){width:95%!important;height:82%!important;object-fit:contain!important}
+.card-front .pet-name{font-size:clamp(10px,.95vw,18px)}
+.playarea{overflow:auto}
+.shell:fullscreen .playarea{overflow:hidden}
+@media(max-width:540px){.playarea{min-height:400px}.board{margin:auto}}
+
+/* 天鷹座替換圖：原圖 1086×1448，維持3:4直式比例完整顯示 */
+.memory-card{aspect-ratio:3/4!important}
+.card-front.category-front .memory-theme-image{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;display:block!important}
+
+/* 2026-11-20 主題比例：班寵3:4，星座1:1，星球1:1 */
+.board .memory-card{aspect-ratio:var(--card-ratio,3 / 4)!important}
+.board[data-category="pets"] .memory-card{aspect-ratio:3 / 4!important}
+.board[data-category="constellations"] .memory-card,
+.board[data-category="planets"] .memory-card{aspect-ratio:1 / 1!important}
+.board .card-front.category-front .memory-theme-image{
+ width:100%!important;height:100%!important;object-fit:contain!important;
+ object-position:center!important;max-width:100%!important;max-height:100%!important
+}

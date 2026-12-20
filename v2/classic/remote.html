@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://hqkbakpsdxwkelzgorcy.supabase.co; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'"><script src="./isolation.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#244b91"><title>FunDesk 平板遙控器｜課堂表現</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fe;color:#213553;font-family:system-ui,"Noto Sans TC",sans-serif}
+header{background:linear-gradient(125deg,#24529b,#32a78a);color:white;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(20px,4vw,28px);margin:0}h2{font-size:20px;margin:3px 0 14px}
+main{max-width:930px;margin:18px auto;padding:0 14px 40px}
+.panel{border:1px solid #dae6f4;border-radius:18px;background:white;padding:18px;margin-bottom:15px;box-shadow:0 5px 16px #1c4c7010}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.controls label{flex:1;min-width:145px}
+label{display:block;font-size:14px;font-weight:700;color:#435b77;margin-bottom:10px}
+input,select{width:100%;font:inherit;min-height:45px;padding:9px;border:1px solid #b9cbe0;border-radius:10px;background:white;color:#183b5c;margin-top:5px}
+button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:11px 17px;font-weight:800;min-height:45px}
+button:disabled{opacity:.5;cursor:default}.primary{background:#215dc2;color:white}.secondary{background:#e5edfa;color:#284e8c}.danger{background:#be445a;color:white}
+#students{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px;margin:13px 0}
+.student{border:2px solid #dce6f5;background:white;color:#254261;display:flex;flex-direction:column;gap:3px;text-align:center}
+.student strong{font-size:19px}.student span{font-weight:500;font-size:13px}
+.student.active{background:#e4f8ec;border-color:#299d65;color:#155f3b}
+.reasonGrid{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.actionSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.actionSection{background:#f7fcfa;border:1px solid #bddfce;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.actionSection.deduct{background:#fff8f7;border-color:#efd1ce}.actionSection h3{margin:0;font-size:18px}.actionSection button{width:100%}
+.pointQuickEight{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.behaviorButton{display:grid;align-content:center;gap:7px;border:1px solid #cad6e8;background:#f2f6fd;color:#254261;border-radius:12px;min-height:98px;padding:13px 7px;text-align:center}
+.behaviorButton b{color:#2156aa;font-size:20px}.behaviorButton span{font-size:13px}
+.inlineControls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0}.inlineControls label{flex:1;min-width:145px;margin:0}.inlineControls button{align-self:end}
+.sectionTitle{font-size:20px;font-weight:800;margin:18px 0 9px}.student .score{font-size:16px;color:#265c91;font-weight:900;margin-top:3px}
+#students .student.active{box-shadow:0 0 0 2px #299d6530}
+#status{position:sticky;bottom:7px;z-index:5;box-shadow:0 4px 20px #1c4c701c}
+button:focus-visible{outline:3px solid #ffc867;outline-offset:2px}
+.reasonGrid button{font-size:13px;min-height:38px;background:#eef3fb;color:#24466e;padding:8px 11px}
+.reasonGrid button.active{background:#d1e7fe;box-shadow:inset 0 0 0 2px #3575c9}
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0}
+.actions button{font-size:19px;min-height:68px}.note{font-size:13px;color:#58718b;line-height:1.6}.status{padding:12px;background:#edf6ff;border-radius:11px;color:#1c5c9b;margin:13px 0;white-space:pre-wrap}
+.error{background:#ffe9eb;color:#9e2c3d}.ok{background:#e5f7eb;color:#1b7545}
+.hidden{display:none!important}#login{max-width:530px;margin:42px auto}#selectedCount{font-weight:800}
+@media(max-width:700px){.actionSections{grid-template-columns:1fr}.pointQuickEight{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.actions{grid-template-columns:repeat(2,minmax(0,1fr))}#students{grid-template-columns:repeat(3,minmax(0,1fr))}.student{padding:9px 4px}header{flex-wrap:wrap}}
+.seatToolbar{display:flex;gap:8px;margin-bottom:12px}.seatToolbar .active{background:#246f5d;color:#fff}#students.normalSeats,#students.labSeats{display:block}.seatGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.blackboard{margin:12px auto;background:#e8eef7;color:#28415c;border:2px solid #9bacc2;border-radius:9px;text-align:center;padding:10px;width:78%;font-weight:900;letter-spacing:4px}.labGroups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}.labGroup{grid-column:span 2;background:#f5f9ff;border:2px solid #b9cce2;border-top:5px solid #7597c8;border-radius:12px;padding:7px;text-align:center}.labGroup:nth-child(2){border-top-color:#6b9f95}.labGroup:nth-child(3){border-top-color:#a08cc4}.labGroup:nth-child(4){border-top-color:#cd9d65}.labGroup:nth-child(5){border-top-color:#8e9cba}.labGroup:nth-child(1){grid-column:2/span 2}.labGroup:nth-child(2){grid-column:4/span 2}.labGroup:nth-child(3),.labGroup:nth-child(4),.labGroup:nth-child(5){grid-column:span 2}.labCells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}.seatGrid .student,.labCells .student{min-width:0;padding:8px 3px;min-height:82px}.emptySeat{opacity:.45;justify-content:center}.labCells .student strong{font-size:14px}.labCells .student span{font-size:12px}@media(max-width:650px){.seatGrid{gap:3px}.seatGrid .student{min-height:68px;padding:5px 1px}.seatGrid .student strong{font-size:12px}.seatGrid .student span{font-size:11px}.labGroups{gap:5px}.labGroup{padding:3px}.labCells{gap:2px}.labCells .student{padding:4px 1px}.labCells .student strong{font-size:11px}.labCells .student span{font-size:10px}.labCells .student .score{font-size:11px}} 
+</style><style id="remoteSeatMatch20261120">
+/* Align visual seat layout with FunDesk 課堂表現. Preserve underlying seat indexes. */
+#students.normalSeats,#students.labSeats{width:100%;min-width:0}
+#students .seatGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,.7vw,9px)}
+#students .seatGrid .student{min-width:0;overflow-wrap:anywhere}
+#students .remoteLabRoom{display:flex;flex-direction:column;gap:11px}
+#students .remoteZoneTitle{font-size:14px;font-weight:800;color:#4b6480;background:#eff4fa;padding:7px 12px;border-radius:10px}
+#students .remoteLabBack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#students .remoteLabFront{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#students .remoteLabRoom .labGroup{grid-column:auto;min-width:0;margin:0;padding:8px;border-radius:14px}
+#students .remoteLabRoom .labGroupTitle{font-size:17px;font-weight:900;margin-bottom:7px}
+#students .remoteLabRoom .labCells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#students .remoteLabRoom .labGroup small{display:block;color:#64768d;margin-top:5px}
+#students .remoteLabRoom .blackboard{margin:0 auto;width:85%}
+#students .student.active{outline:3px solid #218b66;outline-offset:-3px}
+@media(max-width:700px){
+ #students .remoteLabBack,#students .remoteLabFront{gap:5px}
+ #students .remoteLabRoom .labGroup{padding:4px}
+ #students .remoteLabRoom .labCells{gap:3px}
+ #students .remoteLabRoom .labCells .student{padding:5px 2px}
+ #students .remoteLabRoom .labGroupTitle{font-size:13px}
+ #students .remoteLabRoom .labCells .student strong{font-size:12px}
+ #students .remoteLabRoom .labCells .student span{font-size:11px}
+}
+</style><style id="remoteParity20261120">
+body{background:#f5f7fb!important;color:#1f2b42!important}
+header{background:linear-gradient(120deg,#4d91ba,#70bca1)!important}
+.panel{border:1px solid #d7e9e2!important;box-shadow:0 5px 18px #174b5020!important}
+#students .remote-seat-wrap{min-width:0;display:flex;flex-direction:column;gap:3px;background:#f8fcfa;border:1px solid #c0d9d2;border-radius:11px;padding:3px}
+#students .remote-seat-wrap>.student{width:100%;min-height:82px!important;padding:8px 3px!important;align-items:center;justify-content:center;border-radius:9px;gap:3px;overflow-wrap:anywhere}
+#students .remote-seat-wrap>.student strong{font-size:clamp(12px,1.3vw,18px);line-height:1.3}
+#students .remote-seat-wrap>.student .score{font-size:clamp(11px,1vw,15px)}
+#students .remote-avatar{height:clamp(28px,3vw,46px);width:clamp(28px,3vw,46px);object-fit:contain;border-radius:50%;display:grid;place-items:center;background:#e5f2ed}
+#students .remote-seat-action{min-width:0;padding:5px;background:#ecf9f3;border:1px solid #9ed5bf;border-radius:9px}
+#students .remote-point-buttons{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#students .remote-point-buttons button{padding:6px 1px!important;min-height:34px;font-size:clamp(11px,1vw,14px);color:white;background:#29846b;border-radius:7px}
+#students .remote-point-buttons .remote-action-minus{background:#be5961}
+#students .remote-point-buttons button[aria-pressed="true"]{outline:2px solid #ffd671;outline-offset:-2px}
+#students .remote-behavior-select{width:100%;max-width:100%;min-width:0;min-height:38px;margin:6px 0 2px;padding:3px;font-size:clamp(11px,1vw,14px);border:1px solid #a4b5bf}
+#students .remote-seat-action small{display:block;font-size:10px;color:#416b62;line-height:1.35}
+#students.normalSeats .seatGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+#students.labSeats .remoteLabRoom{width:100%}
+#students .remoteLabRoom .labCells{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){#students .remote-seat-wrap{padding:2px}#students .remote-seat-wrap>.student{min-height:68px!important}#students .remote-seat-wrap>.student strong{font-size:11px}#students .remote-point-buttons button{font-size:10px;padding:5px 0!important}#students .remote-behavior-select{font-size:11px}#students .remote-avatar{width:26px;height:26px}}
+
+#students .remote-seat-wrap:has(.remote-seat-action){position:relative;z-index:2;overflow:visible}
+#students .remote-seat-action{overflow:visible!important}
+#students .remote-behavior-select{position:relative;z-index:3;appearance:auto!important;pointer-events:auto!important}
+</style><style id="remoteLedgerStyle20261120">
+.remoteLedgerPanel{background:#fffdf7!important;border:2px solid #e9d6aa!important}
+.remoteLedgerPanel h2{color:#76512b}
+.remoteLedgerSummary{background:#edf7f0;border-radius:12px;padding:12px;font-weight:750}
+.remoteLedgerActions{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:12px 0}
+.remoteLedgerActions label{flex:1;min-width:120px;margin:0}
+.remoteLedgerActions input{max-width:145px}
+.remoteLedgerTable{overflow:auto;max-height:440px;border:1px solid #d6e5db;border-radius:12px;margin-top:12px}
+.remoteLedgerTable table{border-collapse:collapse;width:100%;font-size:14px}
+.remoteLedgerTable th,.remoteLedgerTable td{padding:10px 8px;border-bottom:1px solid #e2ebe5;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+.remoteLedgerTable th{position:sticky;top:0;background:#eaf3ed;z-index:1}
+.remoteLedgerTable .ledgerVoid{background:#fae7e5;color:#9c3c47;padding:7px 10px;min-height:35px;font-size:13px}
+.remoteLedgerTable .cancelledRow{opacity:.55}
+@media(max-width:540px){.remoteLedgerTable th,.remoteLedgerTable td{padding:7px 4px;font-size:12px}.remoteLedgerTable .ledgerVoid{font-size:12px;padding:5px}}
+</style><style id="remoteStudentFullscreen20261120">
+#remoteStudentPanel{min-width:0}
+#remoteStudentPanel .remoteStudentPanelHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#remoteStudentPanel .remoteStudentPanelHeader h2{margin:0 0 5px}
+#remoteStudentPanel .remoteStudentPanelHeader .note{margin:0 0 8px}
+#studentFullscreen{flex-shrink:0;min-width:110px;white-space:nowrap;background:#d1f3df;color:#1d654d;border:2px solid #81c8a8}
+#remoteStudentPanel:fullscreen,#remoteStudentPanel:-webkit-full-screen,
+body.remote-student-only #remoteStudentPanel{
+ background:#f6fcf8!important;color:#213553!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+ padding:clamp(8px,1.5vw,20px)!important;margin:0!important;
+ display:flex!important;flex-direction:column!important;gap:7px!important;overflow:hidden!important;
+ box-sizing:border-box!important
+}
+#remoteStudentPanel:fullscreen #students,#remoteStudentPanel:-webkit-full-screen #students,
+body.remote-student-only #remoteStudentPanel #students{
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ padding:5px!important;align-content:start!important
+}
+#remoteStudentPanel:fullscreen .seatToolbar,#remoteStudentPanel:-webkit-full-screen .seatToolbar,
+body.remote-student-only #remoteStudentPanel .seatToolbar{flex:0 0 auto!important;margin:0 0 3px!important;flex-wrap:wrap}
+#remoteStudentPanel:fullscreen .remoteStudentPanelHeader,#remoteStudentPanel:-webkit-full-screen .remoteStudentPanelHeader,
+body.remote-student-only #remoteStudentPanel .remoteStudentPanelHeader{flex:0 0 auto!important}
+#remoteStudentPanel:fullscreen .remoteStudentPanelHeader .note,#remoteStudentPanel:-webkit-full-screen .remoteStudentPanelHeader .note,
+body.remote-student-only #remoteStudentPanel .remoteStudentPanelHeader .note{display:none!important}
+#remoteStudentPanel:fullscreen #students .seatGrid,#remoteStudentPanel:-webkit-full-screen #students .seatGrid,
+body.remote-student-only #remoteStudentPanel #students .seatGrid{gap:clamp(4px,.65vw,12px)!important}
+body.remote-student-only{overflow:hidden!important}
+body.remote-student-only #remoteStudentPanel{
+ position:fixed!important;inset:0!important;z-index:99999!important
+}
+body.remote-student-only header,body.remote-student-only #login,
+body.remote-student-only #remoteLedgerPanel,body.remote-student-only #status{
+ visibility:hidden!important
+}
+@media(max-width:650px){
+ #remoteStudentPanel .remoteStudentPanelHeader{gap:5px}
+ #studentFullscreen{min-width:95px!important;min-height:40px!important;padding:7px!important;font-size:13px}
+ #remoteStudentPanel:fullscreen #students .remote-avatar,body.remote-student-only #students .remote-avatar{width:30px;height:30px}
+ #remoteStudentPanel:fullscreen #students .student,body.remote-student-only #students .student{min-height:62px!important}
+}
+</style><style id="remoteFullscreenClassName20261120">
+#remoteStudentPanel .remoteCurrentClass{display:inline-block;vertical-align:middle;margin-left:9px;padding:5px 12px;border-radius:12px;background:#e1f6e9;border:2px solid #8ec7aa;color:#176144;font-size:clamp(17px,2vw,27px);font-weight:950;line-height:1.25;letter-spacing:.02em}
+#remoteStudentPanel:fullscreen .remoteCurrentClass,#remoteStudentPanel:-webkit-full-screen .remoteCurrentClass,body.remote-student-only #remoteStudentPanel .remoteCurrentClass{background:#d8f4e3!important;color:#115f40!important;font-size:clamp(23px,3vw,42px)!important;padding:7px 17px!important}
+@media(max-width:520px){#remoteStudentPanel .remoteCurrentClass{margin-left:4px;padding:4px 7px;font-size:16px}#remoteStudentPanel:fullscreen .remoteCurrentClass,body.remote-student-only #remoteStudentPanel .remoteCurrentClass{font-size:20px!important;padding:4px 9px!important}}
+</style></head>
+<body><header><h1>📱 FunDesk 課堂表現遙控器</h1><button id="logout" class="secondary hidden">🚪 登出</button></header>
+<main>
+<section id="login" class="panel"><h2>教師登入</h2><p class="note">使用與 FunDesk 電腦版相同的教師電子郵件及密碼。此頁不會儲存密碼；請勿把平板交給學生使用。</p>
+<form id="loginForm"><label>電子郵件<input id="email" type="email" autocomplete="username" required></label><label>密碼<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">登入並載入班級</button></form></section>
+<div id="app" class="hidden">
+<section class="panel"><div class="controls"><label>選擇班級<select id="classes"></select></label><label>課堂日期（臺灣時間）<input id="date" type="date"></label></div>
+<div class="controls"><button class="secondary" id="reload">↻ 更新學生與點數</button><button class="secondary" id="selectAll">選全班</button><button class="secondary" id="clear">清除選取</button></div>
+<div class="inlineControls"><label>選擇實驗小組<select id="pointGroup"><option value="0">第一組</option><option value="1">第二組</option><option value="2">第三組</option><option value="3">第四組</option><option value="4">第五組</option></select></label><button class="secondary" type="button" id="selectGroup">選實驗小組</button></div>
+<p class="note">已選取 <span id="selectedCount">0</span> 人。可選個人、全班或實驗小組；全班允許加分，禁止連坐扣分。</p></section>
+<section class="panel" id="remoteStudentPanel"><div class="remoteStudentPanelHeader"><div><h2>選擇學生 <span id="remoteCurrentClass" class="remoteCurrentClass" aria-live="polite">尚未選擇班級</span></h2><p class="note">可多選學生，並查看目前積點。</p></div><button type="button" class="secondary remoteFullscreenToggle" id="studentFullscreen" aria-pressed="false">⛶ 全螢幕</button></div><div class="seatToolbar"><button type="button" class="secondary active" id="normalLayout">一般座位</button><button type="button" class="secondary" id="labLayout">實驗分組</button></div><div id="students"></div></section>
+<section class="panel remoteLedgerPanel" id="remoteLedgerPanel"><h2>🧾 積點抵扣／誤記取消</h2><p class="note">選擇學生可使用積點抵扣或取消誤記；選擇全班可取消有完整批次識別的全班加點。原始紀錄僅標記取消，不刪除。</p><label for="ledgerStudent">選擇學生或全班<select id="ledgerStudent"><option value="">請先登入</option></select></label><div id="ledgerDetails" aria-live="polite"><p class="note">請先選擇學生。</p></div></section></div>
+<div id="status" class="status" role="status">請以教師帳號登入。</div>
+<p class="note">平板遙控器僅供教師使用。每次修改會以雲端版本比對，發現同時操作時會重新讀取，避免覆蓋其他裝置的紀錄。</p>
+</main>
+<script>
+"use strict";
+const API="https://hqkbakpsdxwkelzgorcy.supabase.co";
+const KEY="sb_publishable_CQ682vNiZbjq-M7QvN92Fw_O1sH6BYa";
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const today=()=>{const a=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return a.year+"-"+a.month+"-"+a.day};
+const behaviors=[['主動發言',1,'🙋'],['專心上課',1,'👂'],['完成任務',2,'✏️'],['合作良好',2,'🤝'],['實驗表現',2,'🔬'],['主動服務',2,'⭐'],['筆記認真',2,'📝'],['平板使用優良',2,'💻'],['平時考100分',5,'💯'],['期中期末考100分',10,'🏅'],['習作字體工整（每次）',2,'✍️'],['習作書寫無錯誤（每次）',2,'✅'],['干擾上課',-1,'🗣️'],['任意走動',-1,'🚶'],['未帶課習',-1,'📚'],['上課分心',-1,'💭'],['上課遲到',-1,'⏰'],['不尊重同學',-2,'😠'],['實驗違規',-2,'⚠️'],['平板違規',-2,'🎮'],['在自然教室喧鬧',-1,'🔊'],['攜帶非學用品至教室',-1,'🎲'],['亂動課室物品',-1,'🧪'],['發言不舉手',-1,'✋'],['說髒話',-2,'🚫'],['上課吃東西',-2,'🍪'],['上課玩東西',-2,'🧸']];
+let session=null,rows=[],meta={},selection=new Set(),saving=false,classCode="",seatLayout="normal",openPointStudent="",openPointSign="";
+function status(s,type=""){const e=$("status");e.textContent=s;e.className="status "+type}
+async function api(path,options={},auth=false,retry=true){
+ const headers={apikey:KEY,...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})};
+ if(!auth&&session?.access_token)headers.Authorization="Bearer "+session.access_token;
+ const response=await fetch(API+path,{...options,headers,cache:"no-store"});
+ if(response.status===401&&!auth&&retry&&session?.refresh_token){
+  session=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:session.refresh_token})},true,false);
+  return api(path,options,false,false);
+ }
+ const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}
+ if(!response.ok)throw Error("HTTP "+response.status+": "+(data?.message||data?.error_description||JSON.stringify(data)));
+ return data;
+}
+function className(c){
+ const n=String(meta[c]?.name||"").trim();if(n&&n!==c)return n;
+ if(c==="c_mwc0lni8_le3us8")return "五年一班";
+ return /^50[1-7]$/.test(c)?"五年"+["","一","二","三","四","五","六","七"][Number(c)-500]+"班":c;
+}
+function current(){return rows.find(x=>x.class_code===classCode)}
+function people(){return (current()?.payload?.students||[]).slice().sort((a,b)=>Number(a.no)-Number(b.no))}
+const REMOTE_ZODIAC_FILES={aries:'01_牡羊座.svg',taurus:'02_金牛座.svg',gemini:'03_雙子座.svg',cancer:'04_巨蟹座.svg',leo:'05_獅子座.svg',virgo:'06_處女座.svg',libra:'07_天秤座.svg',scorpio:'08_天蠍座.svg',sagittarius:'09_射手座.svg',capricorn:'10_摩羯座.svg',aquarius:'11_水瓶座.svg',pisces:'12_雙魚座.svg'};
+function remoteAvatarPath(st){
+ if(!st)return '';
+ const avatar=String(st.avatar||st.avatarUrl||'').trim();
+ if(avatar.startsWith('data:image/')||avatar.startsWith('https://')||avatar.startsWith('./avatars/'))return avatar;
+ if(avatar){
+  if(!/^[a-z0-9_-]+$/i.test(avatar))return '';
+  if(avatar.startsWith('zodiac-')){
+   const name=REMOTE_ZODIAC_FILES[avatar.slice(7)];
+   return name?'./avatars/'+name:'';
+  }
+  return './avatars/'+avatar+'.svg';
+ }
+ const n=Number(st.no);
+ return n>=1&&n<=14?'./avatars/default-boy.svg':n>=15&&n<=28?'./avatars/default-girl.svg':'';
+}
+function studentTotal(sid){return ledgerAvailable(sid)}
+function labGroupOf(sid){
+ const payload=current()?.payload||{};
+ const lab=payload.seats?.lab;
+ const shared=rows.find(x=>x.class_code==='shared')?.payload||{};
+ const template=shared.labTemplate;
+ const all=Array.isArray(lab)&&lab.length===30?lab:(Array.isArray(template)?template.flat().map(no=>payload.students?.find(p=>Number(p.no)===Number(no))?.id||null):[]);
+ const index=all.indexOf(sid);return index<0?-1:Math.floor(index/6);
+}
+function selectGroup(){
+ const mapped=[2,3,4,0,1][Number($('pointGroup').value)];
+ const matches=people().filter(p=>labGroupOf(p.id)===mapped);
+ if(!matches.length)return status('此實驗小組沒有可選學生，請確認主程式實驗座位表。','error');
+ matches.forEach(p=>selection.add(p.id));draw();
+}
+function draw(){
+ const students=people(),ids=new Set(students.map(x=>x.id));selection=new Set([...selection].filter(x=>ids.has(x)));
+ const payload=current()?.payload||{},seatMap=payload.seats||{},shared=rows.find(x=>x.class_code==='shared')?.payload||{};
+ let seats=seatMap[seatLayout];
+ const allowed=new Set(students.map(st=>st.id));
+ if(seatLayout==='lab'){
+  if(!Array.isArray(seats)||seats.length!==30){
+   const template=Array.isArray(shared.labTemplate)?shared.labTemplate.flat():[];
+   seats=template.length===30?template.map(no=>students.find(st=>Number(st.no)===Number(no))?.id||null):Array.from({length:30},(_,i)=>students.find(st=>Number(st.no)===i+1)?.id||null);
+  }
+  seats=seats.map(id=>allowed.has(id)?id:null);
+ }else{
+  seats=Array.isArray(seats)?seats.filter(id=>id===null||allowed.has(id)):[];
+  if(!seats.length)seats=students.map(st=>st.id);
+  seats=Array.from({length:Math.max(36,Math.ceil(seats.length/6)*6)},(_,i)=>seats[i]||null);
+ }
+ const byId=new Map(students.map(p=>[p.id,p]));
+ if(!selection.has(openPointStudent)){openPointStudent='';openPointSign='';}
+ const cell=(sid)=>{
+  const st=byId.get(sid);
+  if(!st)return '<div class="student emptySeat">空位</div>';
+  const total=studentTotal(sid),active=selection.has(sid),opened=openPointStudent===sid&&active;
+  const avatar=remoteAvatarPath(st);
+  const safeAvatar=avatar?
+    '<img class="remote-avatar" src="'+esc(avatar)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'avatars/default-boy.svg\'">':
+    '<span class="remote-avatar remote-avatar-fallback">👩‍🎓</span>';
+  const options=sign=>'<option value="">請選擇行為</option>'+behaviors.map(([name,d],i)=>Math.sign(d)===sign?'<option value="'+i+'">'+esc(name)+'（'+(d>0?'+':'')+d+'）</option>':'').join('');
+  const panel=opened?'<div class="remote-seat-action"><div class="remote-point-buttons"><button type="button" data-sign="1" data-owner="'+esc(sid)+'" aria-pressed="'+(openPointSign==='add')+'">＋ 加點</button><button type="button" class="remote-action-minus" data-sign="-1" data-owner="'+esc(sid)+'" aria-pressed="'+(openPointSign==='deduct')+'">－ 扣點</button></div>'+(openPointSign?'<select class="remote-behavior-select" data-owner="'+esc(sid)+'" data-sign="'+(openPointSign==='add'?1:-1)+'" aria-label="選擇加扣點行為">'+options(openPointSign==='add'?1:-1)+'</select><small>套用至已選取的 '+selection.size+' 位學生</small>':'')+'</div>':'';
+  return '<div class="remote-seat-wrap"><button type="button" class="student '+(active?'active':'')+'" data-sid="'+esc(sid)+'" aria-pressed="'+active+'">'+safeAvatar+'<strong>'+esc(st.no)+' 號 · '+esc(st.name)+'</strong><span class="score">可用 '+(total>0?'+':'')+total+' 點</span></button>'+panel+'</div>';
+ };
+ if(seatLayout==='normal'){
+  $("students").className='normalSeats';
+  $("students").innerHTML='<div class="seatGrid">'+seats.slice().reverse().map(cell).join('')+'</div><div class="blackboard">講 台 ／ 黑 板</div>';
+ }else{
+  $("students").className='labSeats';
+  const names=['第四組','第五組','第一組','第二組','第三組'];
+  const group=(i)=>'<section class="labGroup group'+(i+1)+'"><div class="labGroupTitle">'+names[i]+'</div><div class="labCells">'+seats.slice(i*6,i*6+6).map(cell).join('')+'</div><small>每組 6 席</small></section>';
+  $("students").innerHTML='<div class="remoteLabRoom"><div class="remoteZoneTitle">教室後方 · 第四、第五組</div><div class="remoteLabBack">'+[0,1].map(group).join('')+'</div><div class="remoteZoneTitle">教室前方 · 第一至第三組</div><div class="remoteLabFront">'+[2,3,4].map(group).join('')+'</div><div class="blackboard">黑 板</div></div>';
+ }
+ $("normalLayout").classList.toggle('active',seatLayout==='normal');
+ $("labLayout").classList.toggle('active',seatLayout==='lab');
+ $("selectedCount").textContent=String(selection.size);
+ $("remoteCurrentClass").textContent=classCode?className(classCode):"尚未選擇班級";
+}
+$("normalLayout").onclick=()=>{seatLayout='normal';draw()};
+$("labLayout").onclick=()=>{seatLayout='lab';draw()};
+function chooseClass(){classCode=$("classes").value;selection.clear();openPointStudent="";openPointSign="";draw()}
+async function reload(silent=false){
+ if(saving)return;
+ if(!silent)status("正在讀取教師雲端班級資料…");
+ const data=await api("/rest/v1/fundesk_teacher_data?select=class_code,payload,revision&order=class_code.asc");
+ if(!Array.isArray(data))throw Error("雲端資料格式錯誤");
+ rows=data;const shared=rows.find(x=>x.class_code==="shared")?.payload||{};
+ meta=shared.classMeta||{};
+ const codes=Array.isArray(shared.classCodes)?shared.classCodes:rows.filter(x=>x.class_code!=="shared").map(x=>x.class_code);
+ const valid=codes.filter(c=>rows.some(x=>x.class_code===c&&Array.isArray(x.payload?.students))&&meta[c]?.active!==false);
+ const prev=classCode;
+ $("classes").innerHTML=valid.map(c=>'<option value="'+esc(c)+'">'+esc(className(c))+'</option>').join("");
+ if(valid.includes(prev))classCode=prev;else classCode=valid[0]||"";
+ $("classes").value=classCode;draw();
+ if(!silent)status("✅ 已載入 "+valid.length+" 班學生資料。","ok");
+}
+function logout(){
+ session=null;rows=[];selection.clear();classCode="";
+ $("remoteCurrentClass").textContent="尚未選擇班級";
+ $("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");
+ $("password").value="";status("已登出，請重新登入。");
+}
+$("date").value=today();
+$("loginForm").onsubmit=async event=>{
+ event.preventDefault();const b=event.target.querySelector("button");b.disabled=true;
+ try{
+  session=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})},true);
+  await reload();
+  $("password").value="";$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
+ }catch(err){session=null;status("登入或載入失敗："+err.message,"error")}
+ finally{b.disabled=false}
+};
+$("logout").onclick=logout;
+$("reload").onclick=()=>reload().catch(err=>status("讀取失敗："+err.message,"error"));
+$("classes").onchange=chooseClass;
+$("selectAll").onclick=()=>{selection=new Set(people().map(x=>x.id));draw()};
+$("clear").onclick=()=>{selection.clear();draw()};
+$("students").onclick=e=>{
+ const action=e.target.closest('button[data-sign][data-owner]');
+ if(action){
+  const id=action.dataset.owner;
+  if(!selection.has(id))selection.add(id);
+  openPointStudent=id;openPointSign=Number(action.dataset.sign)>0?'add':'deduct';
+  draw();return;
+ }
+ const b=e.target.closest("[data-sid]");if(!b)return;
+ const id=b.dataset.sid;
+ if(selection.has(id)){
+  selection.delete(id);
+  if(openPointStudent===id){openPointStudent='';openPointSign='';}
+ }else{selection.add(id);openPointStudent=id;openPointSign='';}
+ draw();
+};
+$("students").onchange=e=>{
+ const select=e.target.closest('.remote-behavior-select');
+ if(!select||select.value==='')return;
+ const row=behaviors[Number(select.value)];
+ if(!row||Math.sign(row[1])!==Number(select.dataset.sign))return;
+ addPoints(row[1],row[0]);
+};
+$("selectGroup").onclick=selectGroup;
+const CONTACT_POINT_START='[FunDesk積點START]',CONTACT_POINT_END='[FunDesk積點END]';
+function contactPublishedSlice(text){
+ const raw=String(text||''),begin=raw.indexOf(CONTACT_POINT_START),end=raw.indexOf(CONTACT_POINT_END,begin+CONTACT_POINT_START.length);
+ if(begin<0||end<0)return null;
+ let points;try{points=JSON.parse(raw.slice(begin+CONTACT_POINT_START.length,end).trim())}catch{return null}
+ if(!Array.isArray(points))return null;
+ return {raw,begin,end,points};
+}
+// 只更新老師之前明確同意公開積點的聯絡簿；不新增公開日期或公開權限。
+async function syncPublishedContact(code,date,payload){
+ const data=await api('/rest/v1/rpc/fundesk_contact_teacher_get',{method:'POST',body:JSON.stringify({p_class_code:code})});
+ const entries=Array.isArray(data?.entries)?data.entries:[];
+ const eligible=entries.filter(e=>e.entry_date<=date&&contactPublishedSlice(e.reminders)).sort((a,b)=>b.entry_date.localeCompare(a.entry_date));
+ const entry=eligible[0];if(!entry)return '尚無已授權的加扣點聯絡簿，本次不公開';
+ const part=contactPublishedSlice(entry.reminders);
+ const students=new Map((payload.students||[]).map(st=>[st.id,st]));
+ const latest=(payload.points||[]).filter(p=>p.date===date&&!p.cancelled&&!['redemption','correction-log','penalty-offset'].includes(p.kind)&&students.has(p.sid)).map(p=>{
+  const st=students.get(p.sid);
+  return {no:st.no,name:String(st.name||'').slice(0,25),delta:Number(p.delta)||0,reason:String(p.reason||'').slice(0,90),date};
+ });
+ // 舊版未含 date 的記錄屬於該聯絡簿原日期；避免其他日期重複累加。
+ const kept=part.points.filter(p=>String(p.date||entry.entry_date)!==date);
+ const combined=[...kept,...latest];
+ const revised=part.raw.slice(0,part.begin)+CONTACT_POINT_START+'\n'+JSON.stringify(combined)+'\n'+CONTACT_POINT_END+part.raw.slice(part.end+CONTACT_POINT_END.length);
+ if(revised===part.raw)return '聯絡簿已是最新';
+ await api('/rest/v1/rpc/fundesk_contact_teacher_save',{method:'POST',body:JSON.stringify({
+  p_class_code:code,p_entry_date:entry.entry_date,p_lesson:entry.lesson||'',p_homework:entry.homework||'',p_reminders:revised
+ })});
+ return '已同步至 '+entry.entry_date+' 已授權聯絡簿';
+}
+async function addPoints(delta,chosenReason=""){
+ if(saving||!session)return;
+ const ids=[...selection],name=className(classCode),date=$("date").value,reason=chosenReason||"課堂表現";
+ if(!ids.length)return status("請先點選學生。","error");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return status("請確認上課日期。","error");
+ if(delta<0&&ids.length===people().length&&people().length>1)return status("禁止全班連坐扣分，請改選個別學生。","error");
+ if(!confirm("確定要在 "+name+" "+date+" 對 "+ids.length+" 位學生各"+(delta>0?"加":"扣")+Math.abs(delta)+" 分？\n原因："+reason))return;
+ saving=true;document.querySelectorAll("#students .remote-point-buttons button,#students .remote-behavior-select").forEach(x=>x.disabled=true);
+ try{
+  for(let attempt=0;attempt<4;attempt++){
+   const data=await api("/rest/v1/fundesk_teacher_data?select=class_code,payload,revision&class_code=eq."+encodeURIComponent(classCode));
+   const row=data?.[0];if(!row||!Array.isArray(row.payload?.students))throw Error("找不到此班級雲端資料");
+   const studentIds=new Set(row.payload.students.map(x=>x.id));if(ids.some(id=>!studentIds.has(id)))throw Error("學生名單已異動，請重新載入");
+   const payload=structuredClone(row.payload),stamp=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   if(!Array.isArray(payload.points))payload.points=[];
+   const allClass=delta>0&&ids.length===row.payload.students.length&&row.payload.students.every(s=>ids.includes(s.id));
+   const batchId=allClass?'remote-class-'+stamp:null;
+   ids.forEach((sid,j)=>payload.points.push({sid,date,delta,reason,id:"remote-"+stamp+"-"+j,...(batchId?{classAwardBatchId:batchId}:{})}));
+   try{
+    const revision=await api("/rest/v1/rpc/fd2_classic_save",{method:"POST",body:JSON.stringify({p_class_code:classCode,p_payload:payload,p_expected_revision:Number(row.revision)||0})});
+    if(typeof revision!=="number")throw Error("儲存回傳版本異常");
+    const local=current();if(local){local.payload=payload;local.revision=revision}draw();refreshRemoteLedger()
+    let contactResult='';try{contactResult=await syncPublishedContact(classCode,date,payload)}catch(contactError){
+     console.warn('班級聯絡簿同步失敗：',contactError);
+     contactResult='⚠️ 加扣點已存入教師資料庫，但聯絡簿同步失敗，請使用主程式檢查同步';
+    }
+    status("✅ 已同步到 "+name+"："+ids.length+" 人各 "+(delta>0?"+":"")+delta+" 分（"+reason+"）。\n"+contactResult+"\n老師電腦版會自動更新。",contactResult.startsWith("⚠️")?"error":"ok");
+    return;
+   }catch(err){
+    if(attempt===3||!/revision|版本|conflict|409|400/i.test(String(err.message)))throw err;
+   }
+  }
+ }catch(err){status("❌ 儲存失敗，請勿重複按鈕以免重複記分："+err.message,"error")}
+ finally{saving=false;document.querySelectorAll("#students .remote-point-buttons button,#students .remote-behavior-select").forEach(x=>x.disabled=false)}
+}
+
+
+/* 只放大「選擇學生」區塊：支援標準 Fullscreen API 與 iPad 不支援時的滿版後備模式 */
+const remoteStudentPanel=$('remoteStudentPanel');
+const remoteFullscreenButton=$('studentFullscreen');
+let remoteFullscreenFallback=false;
+function syncRemoteFullscreenButton(){
+ const active=document.fullscreenElement===remoteStudentPanel||remoteFullscreenFallback;
+ remoteFullscreenButton.textContent=active?'⤢ 離開全螢幕':'⛶ 全螢幕';
+ remoteFullscreenButton.setAttribute('aria-pressed',String(active));
+ document.body.classList.toggle('remote-student-only',remoteFullscreenFallback);
+}
+async function toggleRemoteStudentFullscreen(){
+ const active=document.fullscreenElement===remoteStudentPanel||remoteFullscreenFallback;
+ if(active){
+  if(document.fullscreenElement===remoteStudentPanel&&document.exitFullscreen){
+   try{await document.exitFullscreen()}catch(e){console.warn('退出全螢幕失敗',e)}
+  }
+  remoteFullscreenFallback=false;syncRemoteFullscreenButton();return;
+ }
+ if(typeof remoteStudentPanel.requestFullscreen==='function'){
+  try{
+   await remoteStudentPanel.requestFullscreen();
+   remoteFullscreenFallback=false;syncRemoteFullscreenButton();
+   return;
+  }catch(e){console.warn('裝置改用頁面滿版模式',e)}
+ }
+ remoteFullscreenFallback=true;syncRemoteFullscreenButton();
+}
+remoteFullscreenButton.addEventListener('click',toggleRemoteStudentFullscreen);
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement!==remoteStudentPanel)remoteFullscreenFallback=false;
+ syncRemoteFullscreenButton();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&remoteFullscreenFallback){remoteFullscreenFallback=false;syncRemoteFullscreenButton();}
+});
+
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&session&&!saving)reload(true).catch(()=>{})});
+</script><script src="./remote-ledger.js?v=20261120-ledger-v1"></script></body></html>

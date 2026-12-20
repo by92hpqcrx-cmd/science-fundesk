@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff2f7">
+<title>星座觀測站｜FunDesk</title>
+<link rel="icon" href="../fundesk-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261209-elements">
+<script src="astronomy.js" defer></script>
+<script src="people.js?v=20261208-portraits" defer></script>
+<script src="app.js?v=20261209-elements" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="../index.html"><img src="../fundesk-app-icon.svg" alt="" width="34" height="34">FunDesk</a>
+    <a class="back" href="../index.html">← 返回首頁</a>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <h1 id="title">星座<span>觀測站</span></h1>
+      <p>從你的出生日期，看看太陽、月亮與上升星座。</p>
+      <div class="hero-actions">
+        <a href="#birth-form" class="hero-link">開始探索 <span aria-hidden="true">↓</span></a>
+        <a href="#zodiac-elements" class="hero-link">四元素分類</a>
+        <a href="stories.html" class="hero-link story-link">📖 十三星座故事館</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="wheel" id="wheel"><div class="wheel-center">✦</div></div>
+      <img class="pet pet-panda" src="../class-pets/panda.webp" width="230" height="230" alt="">
+      <img class="pet pet-bear" src="../class-pets/bear.webp" width="230" height="230" alt="">
+      <img class="pet pet-dino" src="../class-pets/dino.webp" width="230" height="230" alt="">
+      <img class="pet pet-cat" src="../class-pets/cat.webp" width="230" height="230" alt="">
+      <img class="pet pet-rabbit" src="../class-pets/rabbit.webp" width="230" height="230" alt="">
+    </div>
+  </section>
+
+  <section class="surface" style="padding:24px;margin:20px 0" aria-labelledby="position-title"><h2 id="position-title">☀️ 三個星座是怎麼決定的？</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px"><article style="padding:16px;border-radius:16px;background:#fff1f7"><h3>☀️ 太陽星座</h3><p>出生時，從地球看太陽位於黃道上的哪個星座區段。太陽約一年走完黃道一圈。</p></article><article style="padding:16px;border-radius:16px;background:#fff1f7"><h3>🌙 月亮星座</h3><p>出生時，從地球看月球位於黃道上的哪個星座區段。月球約每兩到三天換一個區段。</p></article><article style="padding:16px;border-radius:16px;background:#fff1f7"><h3>🌅 上升星座</h3><p>出生那一刻，出生地的東方地平線與黃道交會的位置所對應的星座區段。不是出生當天日出時太陽所在的星座，必須知道出生時間與地點。</p></article></div><p>本站採用西洋占星的熱帶黃道：將黃道分成十二個各30度的區段，與天文學中大小不一的十三個黃道星座不同。星座位置可以計算，但個性與幸運物的占星解讀沒有可靠科學證據。</p></section>
+  <div class="dashboard">
+    <form class="surface form-panel" id="birth-form" aria-labelledby="form-title">
+      <h2 id="form-title">你的出生資料</h2>
+      <p class="intro">輸入西元生日即可查詢。補上時間與地點，看看完整結果。</p>
+
+      <label for="birth-date">西元生日 <span class="required">必填</span></label>
+      <input id="birth-date" type="date" min="1900-01-01" required aria-describedby="date-hint">
+      <p class="field-hint" id="date-hint">可查詢西元 1900 年起的生日。</p>
+
+      <label for="birth-time">出生時間</label>
+      <input id="birth-time" type="time" aria-describedby="time-hint">
+      <p class="field-hint" id="time-hint">填當地時間。不確定可留空。</p>
+
+      <label for="birth-place">出生地點</label>
+      <select id="birth-place" aria-describedby="place-hint">
+        <option value="">未選擇（以臺灣時區查詢）</option>
+        <optgroup label="臺灣縣市" id="taiwan-places"></optgroup>
+        <option value="custom">自訂經緯度與時差</option>
+      </select>
+      <p class="field-hint" id="place-hint">上升星座需要出生時間和地點。縣市以市區座標估算。</p>
+
+      <fieldset id="custom-place" hidden>
+        <legend>自訂出生地</legend>
+        <div class="coordinate-fields">
+          <label for="latitude">緯度（北正南負，可留空）<input id="latitude" type="number" inputmode="decimal" min="-89.999" max="89.999" step="any" placeholder="25.03" data-custom></label>
+          <label for="longitude">經度（東正西負，可留空）<input id="longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="121.57" data-custom></label>
+        </div>
+        <label for="utc-offset">出生當時與 UTC 的時差（小時）</label>
+        <input id="utc-offset" type="number" inputmode="decimal" min="-12" max="14" step="any" placeholder="8" data-custom>
+        <p class="field-hint">例如臺灣通常填 8。若當時採行夏令時間，請填當時的實際時差。</p>
+      </fieldset>
+
+      <div class="actions">
+        <button class="primary" type="submit">查看我的星座 <span aria-hidden="true">✦</span></button>
+        <button class="secondary" type="button" id="load-example">試用範例</button>
+      </div>
+      <p class="field-hint form-error" id="form-error" role="alert" hidden></p>
+      <p class="privacy">資料只在此頁計算，不會上傳或儲存。</p>
+    </form>
+
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <h2 id="results-title" tabindex="-1">你的三個星座</h2>
+        <p id="reading-summary" role="status">輸入生日後，這裡會顯示你的星座。</p>
+      </div>
+      <section class="surface lucky" aria-labelledby="lucky-title">
+        <h3 id="lucky-title">幸運物、幸運色與數字</h3>
+        <p id="lucky-hint" class="lucky-hint">輸入生日並查看結果，就會顯示依太陽星座提供的幸運提示。</p>
+        <div id="lucky-readings"></div>
+      </section>
+      <div class="result-cards" id="result-cards"></div>
+    </section>
+  </div>
+
+  <section class="surface element-guide" id="zodiac-elements" aria-labelledby="element-title">
+    <h2 id="element-title">星座四元素</h2>
+    <p class="element-intro">西洋占星把十二星座分成火、土、風、水四象，每一象各有三個星座。</p>
+    <div class="element-grid" id="element-grid"></div>
+  </section>
+
+  <details class="surface people-catalog" id="people-catalog">
+    <summary>十二星座人物圖鑑</summary>
+    <p class="people-intro">每個太陽星座各收錄一位偶像和一位歷史人物。點名字可查看生平或生日資料。</p>
+    <ul class="people-grid" id="people-grid"></ul>
+    <p class="people-intro">照片連結附原圖與授權。本站照片為縮小版，部分以卡片比例顯示。</p>
+  </details>
+
+  <template id="lucky-reading">
+    <div class="lucky-reading">
+      <h4 class="lucky-sign"></h4>
+      <dl>
+        <div><dt>幸運物</dt><dd class="lucky-item"></dd></div>
+        <div><dt>幸運色</dt><dd><span class="lucky-swatch" aria-hidden="true"></span><span class="lucky-color"></span></dd></div>
+        <div><dt>幸運數字</dt><dd class="lucky-number"></dd></div>
+      </dl>
+    </div>
+  </template>
+
+  <footer>採用西洋占星的熱帶黃道。星位為近似值，個性與幸運提示供娛樂參考。</footer>
+</main>
+</body>
+</html>

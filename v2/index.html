@@ -9,7 +9,7 @@
 <section id="view-home" data-page>
 <div class="hero"><h2>歡迎回到你的 FunDesk</h2><p>從這裡管理 V2 專屬功能。班級工作副本已啟用，請選擇要使用的功能。</p></div>
 <div class="metrics"><div class="metric"><span class="muted">已匯入班級（不含共用存檔）</span><strong id="class-count">—</strong></div><div class="metric"><span class="muted">共用存檔</span><strong id="shared-count">—</strong></div></div>
-<div class="tools"><article class="tile"><h3>班級經營工作區</h3><p class="muted">學生、座位、出勤、積分、作業、進度及歷史備份。已啟用獨立工作副本。</p><button type="button" data-view="workspace">進入班級經營</button></article><article class="tile"><h3>AI 智慧適性速測</h3><p class="muted">依作答調整難度、個別 QR 碼、加權計分及結果匯出。</p><button type="button" data-view="exam">進入適性速測</button></article><article class="tile"><h3>班級與歷史存檔</h3><p class="muted">查看已匯入 V2 的班級與共用存檔清單，不修改原始資料。</p><button type="button" data-view="classes">查看遷移狀態</button></article></div>
+<div class="tools"><article class="tile"><h3>舊版完整介面相容版</h3><p class="muted">使用原版介面及 V2 班級工作副本；部分學生端功能仍待移植。</p><a href="./classic/" style="display:block;text-align:center;background:#26776c;color:#fff;padding:12px;border-radius:10px;text-decoration:none">開啟 V2 舊版介面</a></article><article class="tile"><h3>班級經營工作區</h3><p class="muted">學生、座位、出勤、積分、作業、進度及歷史備份。已啟用獨立工作副本。</p><button type="button" data-view="workspace">進入班級經營</button></article><article class="tile"><h3>AI 智慧適性速測</h3><p class="muted">依作答調整難度、個別 QR 碼、加權計分及結果匯出。</p><button type="button" data-view="exam">進入適性速測</button></article><article class="tile"><h3>班級與歷史存檔</h3><p class="muted">查看已匯入 V2 的班級與共用存檔清單，不修改原始資料。</p><button type="button" data-view="classes">查看遷移狀態</button></article></div>
 <article class="tile"><h3>教學工具</h3><p class="muted">聯絡簿與教材管理、班寵、科學遊戲、進階評量及原教學進度歷史。</p><button type="button" data-view="services">進入教學工具</button></article>
 </section>
 <section id="view-exam" data-page hidden><section id="adaptive-launch"><h2>AI 智慧適性速測（V2）</h2><p>學生個別掃碼、難度依作答調整、加權計分。</p><button type="button" id="adaptive-open">開啟 AI 適性速測</button><p id="adaptive-state" role="status">選擇開啟以載入適性測驗。</p></section><section id="adaptive" aria-label="適性測驗"></section><details class="safe-details"><summary>收卷診斷（模擬資料）</summary><button type="button" id="read">讀取已驗證的模擬答案</button><pre id="test-result" role="status"></pre></details></section>
@@ -72,7 +72,7 @@ $('login').onsubmit=async e=>{
   const a=await post('/auth/v1/token?grant_type=password',{email:$('email').value,password:$('password').value});
   if(a.user?.id!==owner||!a.access_token)throw Error('此入口僅供指定 V2 教師使用');
   token=a.access_token;$('login').hidden=true;$('panel').hidden=false;$('status').textContent='登入成功';
-  $('adaptive-launch').hidden=false;$('adaptive-open').textContent='開啟 AI 適性速測';showView('home');void refreshInventory();
+  $('adaptive-launch').hidden=false;$('adaptive-open').textContent='開啟 AI 適性速測';showView(new URLSearchParams(location.search).get('view')==='services'?'services':'home');void refreshInventory();
  }catch(e){$('status').textContent=e.message}
  finally{loggingIn=false;$('login-submit').disabled=false;$('password').value=''}
 };

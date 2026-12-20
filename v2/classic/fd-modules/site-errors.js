@@ -1,0 +1,1 @@
+window.addEventListener('error',function(e){let el=document.getElementById('siteError');if(el){el.hidden=false;el.textContent='網站程式發生錯誤：'+(e.message||'請重新整理頁面');}});
