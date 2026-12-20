@@ -1,7 +1,19 @@
 -- STAGING PROJECT ONLY: hqkbakpsdxwkelzgorcy
--- Requires 15_owner_import.sql and 17_owner_archive_read.sql. Never run on V1.
+-- Requires original archive already verified. The refreshed snapshot is separate and populated before activation. Never run on V1.
 -- Installation creates empty workspace tables; it does NOT activate archived data.
 begin;
+-- Independent refreshed owner snapshot; previous archive remains untouched.
+create table public.fd2_owner_latest_snapshot (
+ owner_id uuid not null references auth.users(id),
+ source_owner_id uuid not null,
+ class_code text not null check(class_code ~ '^[A-Za-z0-9_-]{1,40}$'),
+ revision bigint not null check(revision>=0),
+ payload jsonb not null,
+ sha256 text not null check(sha256=encode(sha256(convert_to(payload::text,'UTF8')),'hex')),
+ primary key(owner_id,class_code)
+);
+alter table public.fd2_owner_latest_snapshot enable row level security;
+revoke all on public.fd2_owner_latest_snapshot from public,anon,authenticated,service_role;
 create table if not exists public.fd2_workspace_rows (
  owner_id uuid not null references auth.users(id),
  class_code text not null check(class_code ~ '^[A-Za-z0-9_-]{1,40}$'),
@@ -22,16 +34,16 @@ begin
  if p_source_owner is null or p_expected_rows is null or p_expected_rows<2 then raise exception 'Explicit source UUID and expected row count required'; end if;
  if not exists(select 1 from auth.users where id=v_owner) then raise exception 'Wrong staging project or owner not provisioned'; end if;
  if exists(select 1 from public.fd2_workspace_rows where owner_id=v_owner) then raise exception 'Workspace already activated; no overwrite'; end if;
- select count(*) into n from public.fd2_owner_import_archive where owner_id=v_owner;
+ select count(*) into n from public.fd2_owner_latest_snapshot where owner_id=v_owner;
  if n<>p_expected_rows then raise exception 'Archive row count mismatch'; end if;
- if (select count(*) from public.fd2_owner_import_archive where owner_id=v_owner and class_code='shared')<>1 then raise exception 'Missing shared settings'; end if;
- if exists(select 1 from public.fd2_owner_import_archive where owner_id=v_owner and
+ if (select count(*) from public.fd2_owner_latest_snapshot where owner_id=v_owner and class_code='shared')<>1 then raise exception 'Missing shared settings'; end if;
+ if exists(select 1 from public.fd2_owner_latest_snapshot where owner_id=v_owner and
     (source_owner_id is distinct from p_source_owner or sha256 is distinct from encode(sha256(convert_to(payload::text,'UTF8')),'hex') or class_code !~ '^[A-Za-z0-9_-]{1,40}$' or revision<0 or jsonb_typeof(payload) is distinct from 'object'
     or (class_code<>'shared' and jsonb_typeof(payload->'students') is distinct from 'array'))) then raise exception 'Archive integrity, owner or structure mismatch'; end if;
  insert into public.fd2_workspace_rows(owner_id,class_code,revision,payload,initial_sha256)
- select owner_id,class_code,revision,payload,sha256 from public.fd2_owner_import_archive where owner_id=v_owner;
+ select owner_id,class_code,revision,payload,sha256 from public.fd2_owner_latest_snapshot where owner_id=v_owner;
  get diagnostics n=row_count;
- if n<>p_expected_rows or exists(select 1 from public.fd2_workspace_rows w join public.fd2_owner_import_archive a using(owner_id,class_code)
+ if n<>p_expected_rows or exists(select 1 from public.fd2_workspace_rows w join public.fd2_owner_latest_snapshot a using(owner_id,class_code)
     where w.owner_id=v_owner and (w.payload is distinct from a.payload or w.revision is distinct from a.revision or w.initial_sha256 is distinct from a.sha256)) then raise exception 'Copy verification failed'; end if;
  return n;
 end $$;
@@ -39,18 +51,18 @@ revoke all on function public.fd2_workspace_activate(uuid,integer) from public,a
 
 create or replace function public.fd2_workspace_index()
 returns table(class_code text,revision bigint,student_count integer)
-language plpgsql stable security definer set search_path=pg_catalog,public as $
+language plpgsql stable security definer set search_path=pg_catalog,public as $$
 begin
  if auth.uid() is distinct from '9dfc8d15-8e96-439a-b1fc-9dc252fd07bb'::uuid then raise exception 'Not authorized' using errcode='42501'; end if;
  return query select w.class_code,w.revision,case when jsonb_typeof(w.payload->'students')='array' then jsonb_array_length(w.payload->'students') else null end from public.fd2_workspace_rows w where w.owner_id=auth.uid() order by w.class_code;
-end $;
+end $$;
 create or replace function public.fd2_workspace_get(p_class_code text)
 returns table(class_code text,revision bigint,payload jsonb)
-language plpgsql stable security definer set search_path=pg_catalog,public as $
+language plpgsql stable security definer set search_path=pg_catalog,public as $$
 begin
  if auth.uid() is distinct from '9dfc8d15-8e96-439a-b1fc-9dc252fd07bb'::uuid then raise exception 'Not authorized' using errcode='42501'; end if;
  return query select w.class_code,w.revision,w.payload from public.fd2_workspace_rows w where w.owner_id=auth.uid() and w.class_code=p_class_code;
-end $;
+end $$;
 
 -- Patch only known top-level teacher fields, preserving all other historical fields.
 create or replace function public.fd2_workspace_patch(p_class_code text,p_expected_revision bigint,p_patch jsonb)
