@@ -1,2 +1,88 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://hqkbakpsdxwkelzgorcy.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'"><title>FunDesk V2｜班級聯絡簿</title><style>
-*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;color:#20483e;background:#eef6f1;margin:0}main{max-width:820px;margin:24px auto;padding:0 16px}section,article{background:white;border:1px solid #c6ded2;border-radius:16px;padding:20px;margin:14px 0}h1{font-size:25px;margin:0}h2{font-size:20px}h3{font-size:15px;margin-bottom:4px}label{display:block;margin:12px 0}input,textarea{display:block;width:100%;font:inherit;padding:10px;border:1px solid #86aa99;border-radius:8px}button{font:inherit;background:#287664;color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;margin:4px}button:disabled{opacity:.5;cursor:default}p{white-space:pre-wrap;overflow-wrap:anywhere}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.secondary{background:#e5f0e9;color:#235c4d}#status{color:#89412c;min-height:1.5em}[hidden]{display:none!important}</style></head><body><main><header class="row"><h1>📒 FunDesk V2 班級聯絡簿</h1><button id="logout" class="secondary" hidden>登出</button></header><section id="login"><h2>個人授權登入</h2><p>使用科任教師邀請時所填寫的電子郵件。只有受邀且完成信箱驗證的帳號才能閱讀。</p><form id="form"><label>電子郵件<input id="email" type="email" required autocomplete="username"></label><label>密碼<input id="password" type="password" required autocomplete="current-password"></label><button id="loginButton" type="submit">登入</button><button id="signup" type="button" class="secondary">首次使用：建立帳號</button></form></section><p id="status" role="status"></p><section id="content" hidden><div class="row"><h2 id="heading">聯絡簿</h2><button id="refresh" class="secondary">重新讀取</button></div><div id="entries"></div></section><section id="conversation" hidden><h2>💬 與科任老師的私密留言</h2><div id="messages"></div><label>留言<textarea id="message" rows="3" maxlength="1000"></textarea></label><button id="send">送出</button></section></main><script type="module" src="./contact-reader.mjs?v=1"></script></body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://hqkbakpsdxwkelzgorcy.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'"><title>班級聯絡簿 | FunDesk V2</title><link rel="stylesheet" href="./fundesk-light.css?v=2"><style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body.notebookViewer{margin:0;line-height:1.65;color:var(--ink);font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.notebookViewer header,.notebookViewer main{width:min(100% - 28px,980px);margin-inline:auto}
+.notebookViewer header{margin-top:24px;padding:14px clamp(16px,4vw,30px);border:1px solid #d6e9f6;border-radius:24px;background:linear-gradient(110deg,#eef8ff,#f4f6ff 62%,#edf9f2)}
+.notebookViewer header .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.notebookViewer header small{color:#4a6682;font-size:13px;letter-spacing:.08em;font-weight:800}
+.notebookViewer h1{color:#283f70;font-size:clamp(24px,5vw,36px);line-height:1.2;margin:5px 0}
+.notebookViewer header p{color:#4a6682;font-size:15px;margin:4px 0}
+.notebookViewer header .fundeskSticker{flex:none;width:clamp(74px,15vw,125px)}
+.notebookViewer main{margin-top:16px;padding-bottom:35px}
+.notebookViewer .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.notebookViewer .bar span,.notebookViewer .date,.notebookViewer .foot{color:#526a7d;font-size:15px}
+.notebookViewer .entry,.notebookViewer details,.notebookViewer .notice,.notebookViewer .pointToolbar{background:#fff;border:1px solid #dbe8f1;border-radius:20px;box-shadow:var(--shadow);padding:clamp(14px,3vw,22px);margin:0 0 12px}
+.notebookViewer h2{color:#294f79;font-size:24px;margin:0 0 4px}
+.notebookViewer h3{color:#315a72;font-size:19px;margin:0 0 6px}
+.notebookViewer .entry section{border-top:1px solid #e3edf4;padding:12px 0}
+.notebookViewer .entry section:first-of-type{margin-top:12px}
+.notebookViewer .content{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.notebookViewer .empty{color:#526a7d}
+.notebookViewer details summary{cursor:pointer;color:#315a8d;font-weight:800}
+.notebookViewer details .entry{border:0;box-shadow:none;margin:10px 0 0;padding:0}
+.notebookViewer .foot{text-align:center;margin-top:18px}
+.notebookViewer .notice{color:#315475;background:#f0f8ff}
+.notebookViewer .error{border-radius:12px;padding:12px;background:#fff0f0;color:#972f47}
+.notebookViewer button{font:inherit}
+.notebookViewer .btn,.notebookViewer .pointToggle{border:1px solid #b9d3e9;border-radius:12px;padding:8px 13px;background:#f9fcff;color:#315a8d;font-weight:800;cursor:pointer}
+.notebookViewer .btn:disabled{cursor:default}
+.notebookViewer .pointToolbar,.notebookViewer .pointPanel{background:#f5effd;border:1px solid #e2d8ef;color:#503c63}
+.notebookViewer .pointPanel{padding:14px;border-radius:16px;margin:8px 0}
+.notebookViewer .pointPanel h3,.notebookViewer .pointNotice,.notebookViewer .pointReason{color:#503c63}
+.notebookViewer .pointToolbar p,.notebookViewer .pointNotice{margin:6px 0;font-size:15px}
+.notebookViewer .pointRecord{padding:7px 0;border-top:1px solid #ded1eb}
+.notebookViewer .pointHidden .pointDetails{display:none}
+#replyPanel{margin-top:12px;background:#edf8f2;color:#284f43;border:1px solid #c5dfd2;border-radius:16px;padding:clamp(12px,3vw,18px)}
+#replyPanel h3{color:#245b48}
+#replyPanel label{display:block;font-weight:800;margin-top:12px}
+#replyPanel textarea{display:block;width:100%;min-height:95px;resize:vertical;padding:10px;border:1px solid #b9d4e1;border-radius:10px;color:#263f58;background:#fff;font:inherit}
+.threadSendRow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:12px}
+#replyPanel #threadSend{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:9px 16px;border:1px solid #355fba;border-radius:12px;background:#355fba;color:#fff;font-weight:800}
+#replyPanel #threadSend:not(:disabled):hover{background:#294e9b}
+#replyPanel #threadSend:disabled{background:#e0eaf2;color:#486276;border-color:#bfd3e2}
+#threadStatus{font-size:15px}
+@media screen and (min-width:701px){body.notebookViewer{zoom:75%}}
+@media(max-width:520px){.notebookViewer header{margin-top:14px}.notebookViewer .bar{flex-wrap:wrap}}
+@media print{
+ body.notebookViewer{zoom:100%;background:#fff}
+ .notebookViewer header,.notebookViewer .entry,.notebookViewer details{background:#fff;box-shadow:none}
+ .notebookViewer .fundeskSticker,.notebookViewer .bar,.notebookViewer .pointPanel,.notebookViewer .pointToolbar,#pointScreenNote,#replyPanel{display:none!important}
+}
+.contactHeaderMeta{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin-top:8px;font-weight:700;font-size:14px}.contactHeaderMeta strong{display:inline-block;background:#e0f4e9;color:#255b48;padding:5px 12px;border:1px solid #a5dac5;border-radius:999px}
+.contactTitleRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.contactTitleRow h1{margin:0}.contactTitleRow #headerPlace{display:inline-block;font-size:clamp(19px,2vw,25px);line-height:1.5;font-weight:900;border:2px solid #90cbb1;border-radius:12px;padding:6px 14px;background:#e1f6ec;color:#185b4b;white-space:normal}
+
+.notebookDeleteMessage{background:#fff0ef;color:#993b3b;border:1px solid #e9b7b2;border-radius:9px;padding:5px 10px;margin-left:9px;cursor:pointer;font-size:13px;font-weight:700}
+.notebookDeleteMessage:disabled{opacity:.5;cursor:default}
+
+
+.notebookRoomLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap;background:#dff4e7!important;color:#195d3a!important;border:1px solid #9acbb0!important;font-weight:850}.notebookRoomLink:hover{background:#c9edd7!important}.notebookRoomLink[hidden]{display:none!important}
+/* FD notebook two-column layout */
+.notebookViewer main{max-width:none!important;width:100%!important;padding-inline:clamp(12px,2vw,32px)!important;box-sizing:border-box}
+.notebookViewer #latestEntry{display:grid!important;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:16px;align-items:start}
+.notebookViewer #latestEntry>#latest{min-width:0}.notebookViewer #replyPanel{min-width:0;margin:0!important}
+.notebookViewer #replyPanel[hidden]{display:none!important}
+.notebookViewer #latest section{padding:14px!important;border-radius:12px;margin:8px 0!important}
+.notebookViewer #latest section:nth-of-type(1){background:#eaf2fc!important;color:#294e78}
+.notebookViewer #latest section:nth-of-type(2){background:#fff2d7!important;color:#79541b}
+.notebookViewer #fdNotebookNotes section{padding:14px!important;border-radius:12px;margin:0 0 14px!important;background:#e7f3e4!important;color:#345e3d}
+.notebookViewer #replyPanel{background:#f0e7fa!important;border-radius:12px;padding:14px!important}
+#threadMessage{min-height:0!important;height:auto;resize:vertical;field-sizing:content}
+#fdNotebookPet{width:90px;height:90px;object-fit:contain;display:block;margin:auto}
+#fdNotebookPet[hidden]{display:none}
+#fdNotebookRight{display:flex;flex-direction:column;align-items:center;gap:6px}
+#fdNotebookNames{font-size:1rem;font-weight:700}
+@media(max-width:760px){.notebookViewer #latestEntry{grid-template-columns:1fr}#fdNotebookPet{width:65px;height:65px}}
+/* Two-column notebook viewer: progress and exam on left, notes and messages on right */
+.notebookViewer #latestEntry{grid-template-columns:minmax(0,55fr) minmax(0,45fr)!important;gap:14px!important;align-items:start}
+.notebookViewer #latest,.notebookViewer #fdNotebookSide{min-width:0}
+.notebookViewer #latest section.fdExamSection{padding:14px!important;border-radius:12px;margin:8px 0!important;background:#fff2d7!important;color:#79541b;overflow-wrap:anywhere}
+.notebookViewer #latest .content,.notebookViewer #fdNotebookNotes .content{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:760px){.notebookViewer #latestEntry{grid-template-columns:minmax(0,1fr)!important}}
+</style>
+<style>.fdDailyQuote{display:flex;flex-direction:column;gap:5px;padding:12px 14px;margin:8px 0 12px;border:1px solid #c5d9bc;border-radius:12px;background:#edf5e8;color:#345d42;line-height:1.55}.fdDailyQuote strong{color:#2d6245}.fdDailyQuote [data-fd-daily-quote]{font-weight:600;overflow-wrap:anywhere}</style><style>
+#login{max-width:540px;margin:20px auto}#login label{display:block;margin:12px 0;font-weight:700}#login input{display:block;width:100%;padding:10px;border:1px solid #b9d3e9;border-radius:12px;font:inherit}#login .btn{margin-right:8px}#content[hidden],#conversation[hidden],#latestEntry[hidden]{display:none!important}#conversation textarea{width:100%;min-height:0;resize:vertical;padding:10px;border:1px solid #b9d4e1;border-radius:10px;font:inherit}#conversation p{white-space:pre-wrap;overflow-wrap:anywhere}#conversation{background:#f0e7fa!important;padding:14px;border-radius:12px}#latestEntry #latest section:nth-of-type(2){background:#fff2d7!important}#logout[hidden]{display:none!important}#history details section{padding:12px;border-radius:12px;margin:8px 0}#history details section:nth-of-type(1){background:#eaf2fc}#history details section:nth-of-type(2){background:#fff2d7}#history details section:nth-of-type(3){background:#e7f3e4}#status{white-space:pre-wrap;overflow-wrap:anywhere}#conversation .btn{background:#355fba;color:#fff}#latestEntry .date{font-weight:700}
+</style></head><body class="notebookViewer"><header><div class="wrap"><div><small>國小科任 FunDesk · 科任</small><div class="contactTitleRow"><h1 id="heading">📒 班級聯絡簿</h1></div><div class="contactHeaderMeta"><span id="headerDate"></span></div></div><button class="btn" id="logout" hidden>登出</button></div></header>
+<main><div class="bar"><span id="status" role="status"></span><button class="btn" id="refresh" type="button" hidden>↻ 立即更新</button></div>
+<section class="entry" id="login"><h2>個人授權登入</h2><p>請使用老師邀請時填寫的電子郵件帳號。</p><form id="form"><label>電子郵件<input id="email" type="email" required autocomplete="username"></label><label>密碼<input id="password" type="password" required autocomplete="current-password"></label><button class="btn" id="loginButton" type="submit">登入</button><button class="btn" id="signup" type="button">首次使用：建立帳號</button></form></section>
+<div id="content" hidden><article id="latestEntry" class="entry"><div id="latest"></div><div id="fdNotebookSide"><div id="fdNotebookNotes"></div><section id="conversation" hidden><h3>💬 留言區</h3><div id="messages" aria-live="polite"></div><label for="message">導師留言</label><textarea id="message" rows="2" maxlength="1000" placeholder="輸入給科任老師的留言"></textarea><div class="threadSendRow"><button class="btn" id="send" type="button">送出留言</button></div></section></div></article><h2 class="historyTitle">📅 過往聯絡簿</h2><div id="history"></div></div></main><script type="module" src="./contact-reader.mjs?v=2"></script></body></html>
