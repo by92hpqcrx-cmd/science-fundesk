@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pointsFor,seatsFor,updateAttendance,changeResult,esc} from './workspace.mjs';
+const sample={students:[{id:'s1',no:1,name:'甲'},{id:'s9',no:9,name:'乙'}],points:[{sid:'s1',delta:10},{sid:'s1',delta:-3},{sid:'s1',delta:-2,kind:'penalty-offset',offsetAmount:2},{sid:'s1',delta:100,cancelled:true}],attendance:[{sid:'s1',date:'2026-12-20',status:'遲到',note:'保留'}],results:[{sid:'s1',taskId:'t1',status:'待訂正',image:'sample',nested:{x:1}}],seats:{normal:['s1',null]}};
+test('legacy points credit and penalty, cancellation and offset',()=>assert.deepEqual(pointsFor(sample,'s1'),{credit:8,penalty:1}));
+test('normal seats retain order and place previously unassigned student',()=>assert.deepEqual(seatsFor(sample,{},'normal').slice(0,2),['s1','s9']));
+test('lab fallback matches original layout',()=>assert.equal(seatsFor(sample,{},'lab').indexOf('s9'),3));
+test('attendance patch preserves extra fields',()=>assert.equal(updateAttendance(sample,'s1','2026-12-20','遲到',true,'測試')[0].note,'保留'));
+test('task result patch preserves advanced fields and source',()=>{assert.deepEqual(changeResult(sample,'t1','s1','已訂正','ok')[0].nested,{x:1});assert.equal(sample.results[0].status,'待訂正')});
+test('student content is HTML escaped',()=>assert.equal(esc('<script>'),'&lt;script&gt;'));
+test('attendance exceptions cannot use invalid status',()=>assert.throws(()=>updateAttendance(sample,'s1','2026-12-20','invalid',true,'x')));
+test('unrelated student history untouched',()=>{const p={...sample,results:[...sample.results,{sid:'s9',taskId:'t1',status:'缺考'}]};assert.equal(changeResult(p,'t1','s1','已訂正','ok').find(r=>r.sid==='s9').status,'缺考')});
