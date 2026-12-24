@@ -24,11 +24,11 @@ async function openAdaptive(){
  const current=token,sequence=++loadSequence;
  $('adaptive-launch').hidden=false;$('adaptive-open').disabled=true;$('adaptive-state').textContent='正在載入適性測驗功能…';
  try{
-  const mod=await import('./adaptive-teacher.mjs?v=20261219b');
+  const mod=await import('./adaptive-teacher.mjs?v=20261224class1');
   if(token!==current||sequence!==loadSequence)return;
   if(typeof mod.mountAdaptiveTeacher!=='function')throw Error('找不到適性測驗元件');
   cleanupAdaptive?.();
-  cleanupAdaptive=mod.mountAdaptiveTeacher($('adaptive'),(path,body)=>{if(token!==current)throw Error('請重新登入');return post(path,body,current)});
+  cleanupAdaptive=mod.mountAdaptiveTeacher($('adaptive'),(path,body)=>{if(token!==current)throw Error('請重新登入');return post(path,body,current)},location.href,{classCode:new URLSearchParams(location.search).get('class')||''});
   $('adaptive-launch').hidden=true;
  }catch(e){
   if(token!==current||sequence!==loadSequence)return;
